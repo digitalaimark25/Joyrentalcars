@@ -85,7 +85,7 @@ export function Car360Viewer({
     };
   }, [has3dModel]);
 
-  // Draw a continuous floating-point frame onto the HiDPI canvas with zero-flicker 60fps blending
+  // Draw the single sharp active frame onto the HiDPI canvas (zero blur/ghosting)
   const drawFrame = useCallback(
     (frameFloat: number) => {
       const canvas = canvasRef.current;
@@ -107,51 +107,33 @@ export function Car360Viewer({
       const ctx = canvas.getContext("2d", { alpha: false });
       if (!ctx) return;
 
-      const wrapped = ((frameFloat % frameCount) + frameCount) % frameCount;
-      const idxA = Math.floor(wrapped) % frameCount;
-      const idxB = (idxA + 1) % frameCount;
-      const frac = wrapped - Math.floor(wrapped);
+      const safeIdx =
+        ((Math.round(frameFloat) % frameCount) + frameCount) % frameCount;
+      const img = imagesRef.current[safeIdx] || imagesRef.current[0];
 
-      const imgA = imagesRef.current[idxA] || imagesRef.current[0];
-      const imgB = imagesRef.current[idxB];
-
-      ctx.globalAlpha = 1;
       ctx.fillStyle = "#1D1D1B";
       ctx.fillRect(0, 0, targetW, targetH);
 
-      const drawCover = (img: HTMLImageElement, alpha: number) => {
-        if (!img || !img.complete || img.naturalWidth === 0) return;
-        const imgRatio = img.naturalWidth / img.naturalHeight;
-        const canvasRatio = targetW / targetH;
-        let sx = 0;
-        let sy = 0;
-        let sw = img.naturalWidth;
-        let sh = img.naturalHeight;
+      if (!img || !img.complete || img.naturalWidth === 0) return;
 
-        if (imgRatio > canvasRatio) {
-          sw = img.naturalHeight * canvasRatio;
-          sx = (img.naturalWidth - sw) / 2;
-        } else {
-          sh = img.naturalWidth / canvasRatio;
-          sy = (img.naturalHeight - sh) / 2;
-        }
+      const imgRatio = img.naturalWidth / img.naturalHeight;
+      const canvasRatio = targetW / targetH;
+      let sx = 0;
+      let sy = 0;
+      let sw = img.naturalWidth;
+      let sh = img.naturalHeight;
 
-        ctx.globalAlpha = alpha;
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
-      };
-
-      if (imgA) {
-        drawCover(imgA, 1);
+      if (imgRatio > canvasRatio) {
+        sw = img.naturalHeight * canvasRatio;
+        sx = (img.naturalWidth - sw) / 2;
+      } else {
+        sh = img.naturalWidth / canvasRatio;
+        sy = (img.naturalHeight - sh) / 2;
       }
 
-      // Smooth sub-frame cross-blending for 6–20 angle studio orbits so every pixel of drag feels 60fps
-      if (frameCount > 1 && frameCount <= 20 && imgB && frac > 0.01) {
-        drawCover(imgB, frac);
-      }
-
-      ctx.globalAlpha = 1;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
     },
     [frameCount]
   );
