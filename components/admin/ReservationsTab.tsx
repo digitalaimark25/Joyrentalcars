@@ -1,0 +1,301 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  collection,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  updateDoc,
+} from "firebase/firestore";
+import {
+  Phone,
+  MessageCircle,
+  Calendar,
+  MapPin,
+  Mail,
+  Car as CarIcon,
+  Inbox,
+} from "lucide-react";
+import type { Reservation, ReservationStatus } from "@/lib/types";
+import { db, isFirebaseConfigured } from "@/lib/firebase";
+
+const STATUS_OPTIONS: ReservationStatus[] = [
+  "new",
+  "contacted",
+  "confirmed",
+  "cancelled",
+];
+
+const STATUS_STYLES: Record<ReservationStatus, string> = {
+  new: "bg-[#FFBD00]/20 text-[#FFBD00] border-[#FFBD00]/50",
+  contacted: "bg-sky-500/20 text-sky-300 border-sky-500/40",
+  confirmed: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
+  cancelled: "bg-red-500/20 text-red-300 border-red-500/40",
+};
+
+export function ReservationsTab() {
+  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [filter, setFilter] = useState<"all" | ReservationStatus>("all");
+  const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured || !db) {
+      setLoading(false);
+      return;
+    }
+
+    const q = query(
+      collection(db, "reservations"),
+      orderBy("createdAt", "desc")
+    );
+
+    const unsub = onSnapshot(
+      q,
+      (snapshot) => {
+        const list: Reservation[] = snapshot.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<Reservation, "id">),
+        }));
+        setReservations(list);
+        setLoading(false);
+        setError(null);
+      },
+      (err) => {
+        console.error("Reservations listener error:", err);
+        setError(err.message);
+        setLoading(false);
+      }
+    );
+
+    return () => unsub();
+  }, []);
+
+  const filtered = useMemo(() => {
+    if (filter === "all") return reservations;
+    return reservations.filter((r) => r.status === filter);
+  }, [reservations, filter]);
+
+  const counts = useMemo(() => {
+    return {
+      all: reservations.length,
+      new: reservations.filter((r) => r.status === "new").length,
+      contacted: reservations.filter((r) => r.status === "contacted").length,
+      confirmed: reservations.filter((r) => r.status === "confirmed").length,
+      cancelled: reservations.filter((r) => r.status === "cancelled").length,
+    };
+  }, [reservations]);
+
+  const handleStatusChange = async (id: string, nextStatus: ReservationStatus) => {
+    if (!db) return;
+    setUpdatingId(id);
+    try {
+      await updateDoc(doc(db, "reservations", id), { status: nextStatus });
+    } catch (err) {
+      console.error("Failed to update reservation status:", err);
+      setError("Failed to update status. Check Firestore rules.");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  if (!isFirebaseConfigured) {
+    return (
+      <div className="rounded-2xl border border-[#434343] bg-[#262623] p-8 text-center">
+        <p className="text-sm font-semibold text-[#FFBD00]">
+          Firestore is not configured yet.
+        </p>
+        <p className="mt-2 text-xs text-[#B5B5B0]">
+          Add your NEXT_PUBLIC_FIREBASE_* variables to .env.local or Vercel to
+          stream live reservations.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Status Filter Pills */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(["all", ...STATUS_OPTIONS] as const).map((status) => {
+          const active = filter === status;
+          return (
+            <button
+              key={status}
+              type="button"
+              onClick={() => setFilter(status)}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold capitalize transition-colors cursor-pointer ${
+                active
+                  ? "bg-[#FFBD00] text-[#1D1D1B]"
+                  : "border border-[#434343] bg-[#262623] text-white/80 hover:border-[#FFBD00]/60"
+              }`}
+            >
+              <span>{status}</span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  active ? "bg-[#1D1D1B]/15 text-[#1D1D1B]" : "bg-[#1D1D1B] text-[#B5B5B0]"
+                }`}
+              >
+                {counts[status]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-xs text-red-200">
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="rounded-2xl border border-[#434343] bg-[#262623] p-10 text-center text-sm text-[#B5B5B0]">
+          Listening for live reservations...
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-2xl border border-[#434343] bg-[#262623] p-12 text-center">
+          <Inbox className="mx-auto h-10 w-10 text-[#666660]" />
+          <p className="mt-3 text-sm font-semibold text-white">
+            No reservations in this view
+          </p>
+          <p className="mt-1 text-xs text-[#B5B5B0]">
+            New inquiries submitted on the public site appear here instantly.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-4">
+          {filtered.map((res) => {
+            const cleanPhone = (res.fullPhone || res.phone || "").replace(
+              /[^\d]/g,
+              ""
+            );
+            const whatsappHref = `https://wa.me/${cleanPhone}`;
+            const telHref = `tel:${res.fullPhone || res.phone}`;
+
+            return (
+              <div
+                key={res.id}
+                className="rounded-2xl border border-[#434343] bg-[#262623] p-5 transition-colors hover:border-[#FFBD00]/50"
+              >
+                <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
+                  {/* Left: Client & Vehicle Details */}
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
+                          STATUS_STYLES[res.status] || STATUS_STYLES.new
+                        }`}
+                      >
+                        {res.status}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#FFBD00]">
+                        <CarIcon className="h-4 w-4" />
+                        {res.carName}
+                      </span>
+                      {res.language && (
+                        <span className="rounded bg-[#1D1D1B] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#B5B5B0]">
+                          {res.language}
+                        </span>
+                      )}
+                    </div>
+
+                    <div>
+                      <h3 className="text-lg font-bold text-white">
+                        {res.fullName}
+                      </h3>
+                      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#D4D4CF]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Phone className="h-3.5 w-3.5 text-[#FFBD00]" />
+                          {res.fullPhone || res.phone}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <Mail className="h-3.5 w-3.5 text-[#FFBD00]" />
+                          {res.email}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-2 text-xs text-[#D4D4CF] sm:grid-cols-2">
+                      <div className="flex items-start gap-2 rounded-xl bg-[#1D1D1B] px-3 py-2">
+                        <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FFBD00]" />
+                        <div>
+                          <span className="text-[#8a8a85]">Dates: </span>
+                          <span className="font-semibold text-white">
+                            {res.pickupDate} → {res.returnDate}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2 rounded-xl bg-[#1D1D1B] px-3 py-2">
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FFBD00]" />
+                        <div>
+                          <span className="text-[#8a8a85]">Pick-up: </span>
+                          <span className="font-semibold text-white">
+                            {res.pickupLocation}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {res.destination && (
+                      <p className="rounded-xl bg-[#1D1D1B] px-3 py-2 text-xs text-[#D4D4CF]">
+                        <span className="font-semibold text-[#FFBD00]">
+                          Trip Plan:{" "}
+                        </span>
+                        {res.destination}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Right: Inline Status Selector & One-Tap Actions */}
+                  <div className="flex flex-col gap-2.5 sm:flex-row lg:w-56 lg:flex-col">
+                    <select
+                      aria-label={`Update status for ${res.fullName}`}
+                      value={res.status}
+                      disabled={updatingId === res.id}
+                      onChange={(e) =>
+                        handleStatusChange(
+                          res.id,
+                          e.target.value as ReservationStatus
+                        )
+                      }
+                      className="rounded-xl border border-[#434343] bg-[#1D1D1B] px-3 py-2.5 text-xs font-semibold capitalize text-white focus:border-[#FFBD00] focus:outline-none"
+                    >
+                      {STATUS_OPTIONS.map((opt) => (
+                        <option key={opt} value={opt}>
+                          Status: {opt}
+                        </option>
+                      ))}
+                    </select>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white transition-colors hover:bg-emerald-500"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        <span>WhatsApp</span>
+                      </a>
+                      <a
+                        href={telHref}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFBD00] px-3 py-2.5 text-xs font-bold text-[#1D1D1B] transition-colors hover:bg-[#e5aa00]"
+                      >
+                        <Phone className="h-3.5 w-3.5" />
+                        <span>Call</span>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

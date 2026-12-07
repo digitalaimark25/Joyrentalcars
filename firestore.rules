@@ -1,0 +1,278 @@
+rules_version = '2';
+
+// ===============================================================
+// JOY Car Rental — Cloud Firestore Security Rules
+// ===============================================================
+//
+// SECURITY ARCHITECTURE & TRADE-OFF NOTICE:
+// Per the application's explicit architecture, this app does NOT use
+// Firebase Authentication. The admin portal (`/joy-portal`) is gated
+// by a Next.js password-only `httpOnly` cookie and connects directly
+// via the client-side Firestore SDK (`onSnapshot`, `addDoc`,
+// `updateDoc`, `deleteDoc`).
+//
+// Because `request.auth` is not populated, Firestore cannot verify the
+// admin cookie at the database layer. These rules enforce strict schema
+// validation, type safety, enum allowlists, field-count/length bounds,
+// and immutable-field protections on all writes, and deny access to all
+// undefined collections.
+//
+// HARDENING PATH FOR PRODUCTION:
+// 1. Add Firebase Auth (e.g., Admin custom claim `request.auth.token.admin == true`)
+//    and replace `true` with `isAdmin()` on:
+//      - `cars` create/update/delete
+//      - `gallery_items` create/update/delete
+//      - `reservations` read/update (protects customer PII)
+// 2. Alternatively, move `/joy-portal` reads/writes to Next.js Route
+//    Handlers using the Firebase Admin SDK, and set Firestore client
+//    rules for `cars`/`gallery_items` writes and `reservations` reads/updates
+//    to `if false;`.
+//
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: cars
+// Document ID: auto-generated carId
+// Fields:
+//   - name: string (required, 1..120)
+//   - brand: string (required, 1..60)
+//   - category: string (required, 1..60)
+//   - year: int (required, 2010..2035)
+//   - passengers: int (required, 1..20)
+//   - luggage: int (required, 0..20)
+//   - transmission: string (required, in ['Automatic', 'Manual'])
+//   - fuelType: string (required, in ['Petrol', 'Hybrid', 'Diesel', 'Electric'])
+//   - hasAC: bool (required)
+//   - hasWifi: bool (required)
+//   - hasChauffeur: bool (required)
+//   - features: list (required, size <= 20)
+//   - description: string (required, 0..1000)
+//   - coverImage: string (required, 0..2000)
+//   - galleryImages: list (required, size <= 24)
+//   - model3dUrl: string (required, 0..2000)
+//   - visible: bool (required)
+//   - sortOrder: int (optional)
+//   - createdAt: timestamp (optional, immutable once set)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: gallery_items
+// Document ID: auto-generated itemId
+// Fields:
+//   - title: string (required, 1..140)
+//   - caption: string (required, 0..500)
+//   - category: string (required, in ['Events', 'VIP / Celebrities', 'Portraits'])
+//   - imageUrl: string (required, 1..2000)
+//   - sortOrder: int (optional)
+//   - createdAt: timestamp (optional, immutable once set)
+//
+// Collection: reservations
+// Document ID: auto-generated reservationId
+// Fields:
+//   - carId: string (required, 1..120, immutable)
+//   - carName: string (required, 1..140, immutable)
+//   - carImage: string (required, 0..2000, immutable)
+//   - fullName: string (required, 1..120, immutable)
+//   - countryCode: string (required, 1..10, immutable)
+//   - phone: string (required, 4..30, immutable)
+//   - fullPhone: string (required, 5..35, immutable)
+//   - email: string (required, 3..160, immutable)
+//   - pickupDate: string (required, YYYY-MM-DD, size == 10, immutable)
+//   - returnDate: string (required, YYYY-MM-DD, size == 10, immutable)
+//   - pickupLocation: string (required, 1..300, immutable)
+//   - destination: string (required, 0..600, immutable)
+//   - language: string (required, in ['en', 'ar', 'fr', 'de', 'it', 'ru'], immutable)
+//   - status: string (required, 'new' on create; in ['new', 'contacted', 'confirmed', 'cancelled'])
+//   - createdAt: timestamp (required, == request.time on create, immutable)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Ready for future Firebase Auth hardening (unused while No Firebase Auth is active)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.admin == true;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidIntRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isValidList(val, maxSize) {
+      return val is list && val.size() <= maxSize;
+    }
+
+    function isValidEmail(email) {
+      return isValidString(email, 3, 160) &&
+             email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+    }
+
+    function isValidIsoDate(dateStr) {
+      return dateStr is string &&
+             dateStr.size() == 10 &&
+             dateStr.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    function isOptionalInt(data, field) {
+      return !(field in data) || data[field] is int;
+    }
+
+    function isOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    function isCreatedAtImmutable() {
+      return !('createdAt' in resource.data) ||
+             request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidCar(data) {
+      return hasOnlyAllowedFields(data, [
+               'name', 'brand', 'category', 'year', 'passengers', 'luggage',
+               'transmission', 'fuelType', 'hasAC', 'hasWifi', 'hasChauffeur',
+               'features', 'description', 'coverImage', 'galleryImages',
+               'model3dUrl', 'visible', 'sortOrder', 'createdAt', 'updatedAt'
+             ]) &&
+             hasRequiredFields(data, [
+               'name', 'brand', 'category', 'year', 'passengers', 'luggage',
+               'transmission', 'fuelType', 'hasAC', 'hasWifi', 'hasChauffeur',
+               'features', 'description', 'coverImage', 'galleryImages',
+               'model3dUrl', 'visible'
+             ]) &&
+             isValidString(data.name, 1, 120) &&
+             isValidString(data.brand, 1, 60) &&
+             isValidString(data.category, 1, 60) &&
+             isValidIntRange(data.year, 2010, 2035) &&
+             isValidIntRange(data.passengers, 1, 20) &&
+             isValidIntRange(data.luggage, 0, 20) &&
+             data.transmission in ['Automatic', 'Manual'] &&
+             data.fuelType in ['Petrol', 'Hybrid', 'Diesel', 'Electric'] &&
+             data.hasAC is bool &&
+             data.hasWifi is bool &&
+             data.hasChauffeur is bool &&
+             isValidList(data.features, 20) &&
+             isValidString(data.description, 0, 1000) &&
+             isValidString(data.coverImage, 0, 2000) &&
+             isValidList(data.galleryImages, 24) &&
+             isValidString(data.model3dUrl, 0, 2000) &&
+             data.visible is bool &&
+             isOptionalInt(data, 'sortOrder') &&
+             isOptionalTimestamp(data, 'createdAt') &&
+             isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidGalleryItem(data) {
+      return hasOnlyAllowedFields(data, [
+               'title', 'caption', 'category', 'imageUrl', 'sortOrder', 'createdAt'
+             ]) &&
+             hasRequiredFields(data, [
+               'title', 'caption', 'category', 'imageUrl'
+             ]) &&
+             isValidString(data.title, 1, 140) &&
+             isValidString(data.caption, 0, 500) &&
+             data.category in ['Events', 'VIP / Celebrities', 'Portraits'] &&
+             isValidString(data.imageUrl, 1, 2000) &&
+             isOptionalInt(data, 'sortOrder') &&
+             isOptionalTimestamp(data, 'createdAt');
+    }
+
+    function isValidReservation(data) {
+      return hasOnlyAllowedFields(data, [
+               'carId', 'carName', 'carImage', 'fullName', 'countryCode',
+               'phone', 'fullPhone', 'email', 'pickupDate', 'returnDate',
+               'pickupLocation', 'destination', 'language', 'status', 'createdAt'
+             ]) &&
+             hasRequiredFields(data, [
+               'carId', 'carName', 'carImage', 'fullName', 'countryCode',
+               'phone', 'fullPhone', 'email', 'pickupDate', 'returnDate',
+               'pickupLocation', 'destination', 'language', 'status', 'createdAt'
+             ]) &&
+             isValidString(data.carId, 1, 120) &&
+             isValidString(data.carName, 1, 140) &&
+             isValidString(data.carImage, 0, 2000) &&
+             isValidString(data.fullName, 1, 120) &&
+             isValidString(data.countryCode, 1, 10) &&
+             isValidString(data.phone, 4, 30) &&
+             isValidString(data.fullPhone, 5, 35) &&
+             isValidEmail(data.email) &&
+             isValidIsoDate(data.pickupDate) &&
+             isValidIsoDate(data.returnDate) &&
+             isValidString(data.pickupLocation, 1, 300) &&
+             isValidString(data.destination, 0, 600) &&
+             data.language in ['en', 'ar', 'fr', 'de', 'it', 'ru'] &&
+             data.status in ['new', 'contacted', 'confirmed', 'cancelled'] &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Fleet catalog: publicly readable; writes strictly schema-validated.
+    // Harden create/update/delete with `isAdmin()` if Firebase Auth is added.
+    match /cars/{carId} {
+      allow read: if true;
+      allow create: if isValidCar(request.resource.data);
+      allow update: if isValidCar(request.resource.data) && isCreatedAtImmutable();
+      allow delete: if true;
+    }
+
+    // Overview gallery: publicly readable; writes strictly schema-validated.
+    // Harden create/update/delete with `isAdmin()` if Firebase Auth is added.
+    match /gallery_items/{itemId} {
+      allow read: if true;
+      allow create: if isValidGalleryItem(request.resource.data);
+      allow update: if isValidGalleryItem(request.resource.data) && isCreatedAtImmutable();
+      allow delete: if true;
+    }
+
+    // Reservations:
+    // - Read is enabled for real-time `onSnapshot` in `/joy-portal` (No Firebase Auth).
+    //   NOTE: Documents contain customer PII (name, phone, email). Restrict `read`
+    //   and `update` with `isAdmin()` or move `/joy-portal` to Firebase Admin SDK
+    //   before broad production exposure.
+    // - Create enforces initial `status == 'new'` and server timestamp `createdAt == request.time`.
+    // - Update ONLY permits changing `status` to a valid workflow state; all other fields are immutable.
+    // - Delete is permanently denied to preserve the reservation audit trail.
+    match /reservations/{reservationId} {
+      allow read: if true;
+      allow create: if isValidReservation(request.resource.data) &&
+                       request.resource.data.status == 'new' &&
+                       request.resource.data.createdAt == request.time;
+      allow update: if isValidReservation(request.resource.data) &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+                       request.resource.data.status in ['new', 'contacted', 'confirmed', 'cancelled'];
+      allow delete: if false;
+    }
+
+    // Default deny for all other collections and paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

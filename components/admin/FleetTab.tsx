@@ -1,0 +1,765 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  updateDoc,
+} from "firebase/firestore";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  Eye,
+  EyeOff,
+  Upload,
+  Loader2,
+  Box,
+  Sparkles,
+  X,
+} from "lucide-react";
+import type { Car, FuelType, TransmissionType } from "@/lib/types";
+import { db, isFirebaseConfigured } from "@/lib/firebase";
+import { SEED_CARS } from "@/lib/seed-data";
+import { uploadToVercelBlob } from "./uploadHelper";
+
+interface CarFormState {
+  name: string;
+  brand: string;
+  category: string;
+  year: number;
+  passengers: number;
+  luggage: number;
+  transmission: TransmissionType;
+  fuelType: FuelType;
+  hasAC: boolean;
+  hasWifi: boolean;
+  hasChauffeur: boolean;
+  featuresText: string;
+  description: string;
+  coverImage: string;
+  galleryImages: string[];
+  model3dUrl: string;
+  visible: boolean;
+  sortOrder: number;
+}
+
+const EMPTY_FORM: CarFormState = {
+  name: "",
+  brand: "",
+  category: "Luxury Sedan",
+  year: 2025,
+  passengers: 4,
+  luggage: 3,
+  transmission: "Automatic",
+  fuelType: "Petrol",
+  hasAC: true,
+  hasWifi: true,
+  hasChauffeur: true,
+  featuresText: "Leather Interior, Ambient Lighting, VIP Chauffeur Ready",
+  description: "",
+  coverImage: "",
+  galleryImages: [],
+  model3dUrl: "",
+  visible: true,
+  sortOrder: 10,
+};
+
+export function FleetTab() {
+  const [cars, setCars] = useState<Car[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState<CarFormState>(EMPTY_FORM);
+
+  const [uploadingField, setUploadingField] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [seeding, setSeeding] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured || !db) {
+      setLoading(false);
+      return;
+    }
+
+    const q = query(collection(db, "cars"), orderBy("sortOrder", "asc"));
+    const unsub = onSnapshot(
+      q,
+      (snapshot) => {
+        const list: Car[] = snapshot.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<Car, "id">),
+        }));
+        setCars(list);
+        setLoading(false);
+      },
+      (err) => {
+        console.error("Fleet listener error:", err);
+        setFeedback(err.message);
+        setLoading(false);
+      }
+    );
+
+    return () => unsub();
+  }, []);
+
+  const openAddForm = () => {
+    setEditingId(null);
+    setForm({ ...EMPTY_FORM, sortOrder: cars.length + 1 });
+    setShowForm(true);
+    setFeedback(null);
+  };
+
+  const openEditForm = (car: Car) => {
+    setEditingId(car.id);
+    setForm({
+      name: car.name,
+      brand: car.brand,
+      category: car.category,
+      year: car.year,
+      passengers: car.passengers,
+      luggage: car.luggage,
+      transmission: car.transmission,
+      fuelType: car.fuelType,
+      hasAC: car.hasAC,
+      hasWifi: car.hasWifi,
+      hasChauffeur: car.hasChauffeur,
+      featuresText: (car.features || []).join(", "),
+      description: car.description || "",
+      coverImage: car.coverImage || "",
+      galleryImages: car.galleryImages || [],
+      model3dUrl: car.model3dUrl || "",
+      visible: car.visible !== false,
+      sortOrder: car.sortOrder ?? 10,
+    });
+    setShowForm(true);
+    setFeedback(null);
+  };
+
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingField("cover");
+    setFeedback(null);
+    try {
+      const url = await uploadToVercelBlob(file, "cars");
+      setForm((prev) => ({ ...prev, coverImage: url }));
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Cover upload failed.");
+    } finally {
+      setUploadingField(null);
+      e.target.value = "";
+    }
+  };
+
+  const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setUploadingField("gallery");
+    setFeedback(null);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of files) {
+        const url = await uploadToVercelBlob(file, "cars");
+        uploadedUrls.push(url);
+      }
+      setForm((prev) => ({
+        ...prev,
+        galleryImages: [...prev.galleryImages, ...uploadedUrls].slice(0, 24),
+      }));
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Gallery upload failed.");
+    } finally {
+      setUploadingField(null);
+      e.target.value = "";
+    }
+  };
+
+  const handleModelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingField("model");
+    setFeedback(null);
+    try {
+      const url = await uploadToVercelBlob(file, "models");
+      setForm((prev) => ({ ...prev, model3dUrl: url }));
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "3D model upload failed.");
+    } finally {
+      setUploadingField(null);
+      e.target.value = "";
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!db) return;
+    if (!form.name.trim() || !form.brand.trim() || !form.coverImage.trim()) {
+      setFeedback("Name, brand, and cover image are required.");
+      return;
+    }
+
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const features = form.featuresText
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 20);
+
+      const payload = {
+        name: form.name.trim(),
+        brand: form.brand.trim(),
+        category: form.category.trim() || "Luxury Sedan",
+        year: Number(form.year) || 2025,
+        passengers: Number(form.passengers) || 4,
+        luggage: Number(form.luggage) || 3,
+        transmission: form.transmission,
+        fuelType: form.fuelType,
+        hasAC: form.hasAC,
+        hasWifi: form.hasWifi,
+        hasChauffeur: form.hasChauffeur,
+        features,
+        description: form.description.trim(),
+        coverImage: form.coverImage.trim(),
+        galleryImages: form.galleryImages,
+        model3dUrl: form.model3dUrl.trim(),
+        visible: form.visible,
+        sortOrder: Number(form.sortOrder) || 1,
+        updatedAt: serverTimestamp(),
+      };
+
+      if (editingId) {
+        await updateDoc(doc(db, "cars", editingId), payload);
+      } else {
+        await addDoc(collection(db, "cars"), {
+          ...payload,
+          createdAt: serverTimestamp(),
+        });
+      }
+
+      setShowForm(false);
+      setEditingId(null);
+    } catch (err) {
+      console.error("Save car error:", err);
+      setFeedback(err instanceof Error ? err.message : "Failed to save car.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleVisible = async (car: Car) => {
+    if (!db) return;
+    try {
+      await updateDoc(doc(db, "cars", car.id), {
+        visible: !car.visible,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Update failed.");
+    }
+  };
+
+  const handleDelete = async (car: Car) => {
+    if (!db) return;
+    if (!window.confirm(`Delete "${car.name}" from Firestore?`)) return;
+    try {
+      await deleteDoc(doc(db, "cars", car.id));
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Delete failed.");
+    }
+  };
+
+  const handleSeedFleet = async () => {
+    if (!db) return;
+    setSeeding(true);
+    setFeedback(null);
+    try {
+      for (const car of SEED_CARS) {
+        const { id: _unusedId, ...rest } = car;
+        void _unusedId;
+        await addDoc(collection(db, "cars"), {
+          ...rest,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Seeding failed.");
+    } finally {
+      setSeeding(false);
+    }
+  };
+
+  if (!isFirebaseConfigured) {
+    return (
+      <div className="rounded-2xl border border-[#434343] bg-[#262623] p-8 text-center">
+        <p className="text-sm font-semibold text-[#FFBD00]">
+          Firestore is not configured yet.
+        </p>
+        <p className="mt-2 text-xs text-[#B5B5B0]">
+          Add your NEXT_PUBLIC_FIREBASE_* variables to manage the live fleet.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-white">
+            Fleet Vehicles ({cars.length})
+          </h2>
+          <p className="text-xs text-[#B5B5B0]">
+            Add, edit, toggle visibility, and upload photos or .glb 3D models via
+            Vercel Blob.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {cars.length === 0 && (
+            <button
+              type="button"
+              onClick={handleSeedFleet}
+              disabled={seeding}
+              className="inline-flex items-center gap-2 rounded-full border border-[#FFBD00]/60 bg-[#262623] px-4 py-2 text-xs font-bold text-[#FFBD00] hover:bg-[#FFBD00]/10 cursor-pointer"
+            >
+              {seeding ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" />
+              )}
+              <span>Seed 6 Sample Cars</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={openAddForm}
+            className="inline-flex items-center gap-2 rounded-full bg-[#FFBD00] px-5 py-2.5 text-xs font-bold text-[#1D1D1B] hover:bg-[#e5aa00] cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add Vehicle</span>
+          </button>
+        </div>
+      </div>
+
+      {feedback && (
+        <div className="rounded-xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-xs text-red-200">
+          {feedback}
+        </div>
+      )}
+
+      {/* Add / Edit Form Modal */}
+      {showForm && (
+        <div className="rounded-2xl border border-[#FFBD00]/50 bg-[#262623] p-5 sm:p-6">
+          <div className="mb-5 flex items-center justify-between border-b border-[#434343] pb-3">
+            <h3 className="text-base font-bold text-white">
+              {editingId ? "Edit Vehicle" : "Add New Vehicle"}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="rounded-full p-1.5 text-[#B5B5B0] hover:bg-[#434343] hover:text-white cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSave} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
+                  Vehicle Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="Mercedes-Benz E-Class"
+                  className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3.5 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
+                  Brand *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.brand}
+                  onChange={(e) => setForm({ ...form, brand: e.target.value })}
+                  placeholder="Mercedes-Benz"
+                  className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3.5 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
+                  Category *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  placeholder="Luxury Sedan / Luxury SUV / VIP Van"
+                  className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3.5 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
+                  Year
+                </label>
+                <input
+                  type="number"
+                  min={2010}
+                  max={2035}
+                  value={form.year}
+                  onChange={(e) =>
+                    setForm({ ...form, year: Number(e.target.value) })
+                  }
+                  className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
+                  Passengers
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={form.passengers}
+                  onChange={(e) =>
+                    setForm({ ...form, passengers: Number(e.target.value) })
+                  }
+                  className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
+                  Luggage
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={20}
+                  value={form.luggage}
+                  onChange={(e) =>
+                    setForm({ ...form, luggage: Number(e.target.value) })
+                  }
+                  className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
+                  Transmission
+                </label>
+                <select
+                  value={form.transmission}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      transmission: e.target.value as TransmissionType,
+                    })
+                  }
+                  className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
+                >
+                  <option value="Automatic">Automatic</option>
+                  <option value="Manual">Manual</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
+                  Fuel Type
+                </label>
+                <select
+                  value={form.fuelType}
+                  onChange={(e) =>
+                    setForm({ ...form, fuelType: e.target.value as FuelType })
+                  }
+                  className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
+                >
+                  <option value="Petrol">Petrol</option>
+                  <option value="Hybrid">Hybrid</option>
+                  <option value="Diesel">Diesel</option>
+                  <option value="Electric">Electric</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Toggles */}
+            <div className="flex flex-wrap gap-4 pt-1">
+              {[
+                { key: "hasAC", label: "Climate Control (AC)" },
+                { key: "hasWifi", label: "Onboard Wi-Fi" },
+                { key: "hasChauffeur", label: "Chauffeur Available" },
+                { key: "visible", label: "Visible on Public Catalogue" },
+              ].map((toggle) => (
+                <label
+                  key={toggle.key}
+                  className="inline-flex items-center gap-2 text-xs font-medium text-white cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form[toggle.key as keyof CarFormState])}
+                    onChange={(e) =>
+                      setForm({ ...form, [toggle.key]: e.target.checked })
+                    }
+                    className="h-4 w-4 accent-[#FFBD00]"
+                  />
+                  <span>{toggle.label}</span>
+                </label>
+              ))}
+            </div>
+
+            {/* Features & Description */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
+                  Key Features (comma-separated)
+                </label>
+                <input
+                  type="text"
+                  value={form.featuresText}
+                  onChange={(e) =>
+                    setForm({ ...form, featuresText: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3.5 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
+                  Description
+                </label>
+                <input
+                  type="text"
+                  value={form.description}
+                  onChange={(e) =>
+                    setForm({ ...form, description: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3.5 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Media Uploads via Vercel Blob */}
+            <div className="grid gap-4 rounded-xl border border-[#434343] bg-[#1D1D1B] p-4 sm:grid-cols-3">
+              {/* Cover Image */}
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#FFBD00]">
+                  Cover Photo *
+                </label>
+                <input
+                  type="text"
+                  value={form.coverImage}
+                  onChange={(e) =>
+                    setForm({ ...form, coverImage: e.target.value })
+                  }
+                  placeholder="https://... or upload below"
+                  className="mb-2 w-full rounded-lg border border-[#434343] bg-[#262623] px-3 py-2 text-xs text-white focus:border-[#FFBD00] focus:outline-none"
+                />
+                <label className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[#434343] bg-[#262623] px-3 py-2 text-xs font-semibold text-white hover:border-[#FFBD00] cursor-pointer">
+                  {uploadingField === "cover" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FFBD00]" />
+                  ) : (
+                    <Upload className="h-3.5 w-3.5 text-[#FFBD00]" />
+                  )}
+                  <span>Upload Cover</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleCoverUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              {/* 360° Gallery Photos */}
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#FFBD00]">
+                  360° Gallery Photos ({form.galleryImages.length})
+                </label>
+                <label className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[#434343] bg-[#262623] px-3 py-2 text-xs font-semibold text-white hover:border-[#FFBD00] cursor-pointer">
+                  {uploadingField === "gallery" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FFBD00]" />
+                  ) : (
+                    <Upload className="h-3.5 w-3.5 text-[#FFBD00]" />
+                  )}
+                  <span>Upload Spin Photos</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleGalleryUpload}
+                    className="hidden"
+                  />
+                </label>
+                {form.galleryImages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, galleryImages: [] })}
+                    className="mt-2 text-[11px] text-red-400 hover:underline cursor-pointer"
+                  >
+                    Clear gallery ({form.galleryImages.length})
+                  </button>
+                )}
+              </div>
+
+              {/* Optional .glb 3D Model */}
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#FFBD00]">
+                  3D Model (.glb, Optional)
+                </label>
+                <input
+                  type="text"
+                  value={form.model3dUrl}
+                  onChange={(e) =>
+                    setForm({ ...form, model3dUrl: e.target.value })
+                  }
+                  placeholder="https://...model.glb"
+                  className="mb-2 w-full rounded-lg border border-[#434343] bg-[#262623] px-3 py-2 text-xs text-white focus:border-[#FFBD00] focus:outline-none"
+                />
+                <label className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[#434343] bg-[#262623] px-3 py-2 text-xs font-semibold text-white hover:border-[#FFBD00] cursor-pointer">
+                  {uploadingField === "model" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FFBD00]" />
+                  ) : (
+                    <Box className="h-3.5 w-3.5 text-[#FFBD00]" />
+                  )}
+                  <span>Upload .GLB Model</span>
+                  <input
+                    type="file"
+                    accept=".glb"
+                    onChange={handleModelUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="rounded-full border border-[#434343] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#434343]/40 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving || Boolean(uploadingField)}
+                className="inline-flex items-center gap-2 rounded-full bg-[#FFBD00] px-6 py-2.5 text-xs font-bold text-[#1D1D1B] hover:bg-[#e5aa00] disabled:opacity-50 cursor-pointer"
+              >
+                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>{editingId ? "Update Vehicle" : "Save Vehicle"}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Fleet List */}
+      {loading ? (
+        <div className="rounded-2xl border border-[#434343] bg-[#262623] p-10 text-center text-sm text-[#B5B5B0]">
+          Loading fleet...
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {cars.map((car) => (
+            <div
+              key={car.id}
+              className={`overflow-hidden rounded-2xl border bg-[#262623] ${
+                car.visible === false
+                  ? "border-[#434343]/50 opacity-65"
+                  : "border-[#434343]"
+              }`}
+            >
+              <div className="relative aspect-[16/10] bg-[#141413]">
+                <img
+                  src={car.coverImage}
+                  alt={car.name}
+                  className="h-full w-full object-cover"
+                />
+                <span className="absolute start-3 top-3 rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-bold text-[#FFBD00] uppercase">
+                  {car.category}
+                </span>
+                {car.model3dUrl && (
+                  <span className="absolute end-3 top-3 rounded-full bg-[#FFBD00] px-2 py-0.5 text-[10px] font-bold text-[#1D1D1B]">
+                    3D GLB
+                  </span>
+                )}
+              </div>
+
+              <div className="p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="truncate text-sm font-bold text-white">
+                    {car.name}
+                  </h3>
+                  <span className="text-xs text-[#B5B5B0]">{car.year}</span>
+                </div>
+                <p className="mt-1 text-xs text-[#B5B5B0]">
+                  {car.passengers} seats • {car.luggage} bags • {car.transmission}
+                </p>
+
+                <div className="mt-4 flex items-center justify-between border-t border-[#434343]/60 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleVisible(car)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                      car.visible === false
+                        ? "bg-[#1D1D1B] text-[#8a8a85]"
+                        : "bg-emerald-500/15 text-emerald-300"
+                    }`}
+                  >
+                    {car.visible === false ? (
+                      <>
+                        <EyeOff className="h-3.5 w-3.5" />
+                        <span>Hidden</span>
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="h-3.5 w-3.5" />
+                        <span>Visible</span>
+                      </>
+                    )}
+                  </button>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditForm(car)}
+                      aria-label={`Edit ${car.name}`}
+                      className="rounded-lg border border-[#434343] bg-[#1D1D1B] p-2 text-white hover:border-[#FFBD00] hover:text-[#FFBD00] cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(car)}
+                      aria-label={`Delete ${car.name}`}
+                      className="rounded-lg border border-[#434343] bg-[#1D1D1B] p-2 text-red-400 hover:border-red-500 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

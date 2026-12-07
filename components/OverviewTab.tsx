@@ -1,0 +1,334 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import {
+  ArrowRight,
+  Plane,
+  Compass,
+  Briefcase,
+  ShieldCheck,
+  X,
+  ChevronRight,
+} from "lucide-react";
+import type { GalleryCategory, GalleryItem } from "@/lib/types";
+import { useI18n } from "@/lib/i18n/context";
+
+interface OverviewTabProps {
+  galleryItems: GalleryItem[];
+  onExploreCatalogue: () => void;
+}
+
+type FilterOption = "All" | GalleryCategory;
+
+export function OverviewTab({
+  galleryItems,
+  onExploreCatalogue,
+}: OverviewTabProps) {
+  const { t, dir } = useI18n();
+  const [selectedCategory, setSelectedCategory] = useState<FilterOption>("All");
+  const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
+
+  const filteredGallery = useMemo(() => {
+    if (selectedCategory === "All") return galleryItems;
+    return galleryItems.filter((item) => item.category === selectedCategory);
+  }, [galleryItems, selectedCategory]);
+
+  const filterButtons: { key: FilterOption; label: string }[] = [
+    { key: "All", label: t.gallery.filterAll },
+    { key: "Events", label: t.gallery.filterEvents },
+    { key: "VIP / Celebrities", label: t.gallery.filterVip },
+    { key: "Portraits", label: t.gallery.filterPortraits },
+  ];
+
+  const getCategoryLabel = (cat: GalleryCategory) => {
+    if (cat === "Events") return t.gallery.filterEvents;
+    if (cat === "VIP / Celebrities") return t.gallery.filterVip;
+    return t.gallery.filterPortraits;
+  };
+
+  const pillars = [
+    {
+      icon: Plane,
+      title: t.about.pillars.airport.title,
+      desc: t.about.pillars.airport.desc,
+    },
+    {
+      icon: Compass,
+      title: t.about.pillars.sightseeing.title,
+      desc: t.about.pillars.sightseeing.desc,
+    },
+    {
+      icon: Briefcase,
+      title: t.about.pillars.business.title,
+      desc: t.about.pillars.business.desc,
+    },
+    {
+      icon: ShieldCheck,
+      title: t.about.pillars.vip.title,
+      desc: t.about.pillars.vip.desc,
+    },
+  ];
+
+  return (
+    <div className="animate-fade-up">
+      {/* HERO SECTION */}
+      <section className="relative overflow-hidden border-b border-[#434343]/60">
+        {/* Background Editorial Visual */}
+        <div className="absolute inset-0">
+          <img
+            src="/images/gallery-portraits.jpg"
+            alt="JOY Car Rental Egypt Luxury Fleet"
+            className="h-full w-full object-cover object-center opacity-45"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#1D1D1B] via-[#1D1D1B]/80 to-[#1D1D1B]/60" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#1D1D1B]/95 via-[#1D1D1B]/65 to-transparent" />
+        </div>
+
+        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8 lg:py-32">
+          <div className="max-w-2xl">
+            <div className="mb-6 inline-block overflow-hidden rounded-xl bg-black/90 p-2.5 ring-1 ring-[#434343]">
+              <img
+                src="/images/logo.jpg"
+                alt="JOY Car Rental"
+                className="h-14 w-auto object-contain sm:h-16"
+              />
+            </div>
+
+            <p className="mb-3 text-xs font-bold tracking-[0.28em] text-[#FFBD00] uppercase sm:text-sm">
+              {t.hero.tagline}
+            </p>
+
+            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-[3.35rem] lg:leading-[1.12]">
+              {t.hero.headline}
+            </h1>
+
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#D4D4CF] sm:text-lg">
+              {t.hero.overviewCopy}
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center gap-3.5 sm:mt-10">
+              <button
+                id="hero-cta-catalogue"
+                type="button"
+                onClick={onExploreCatalogue}
+                className="group inline-flex items-center gap-2.5 rounded-full bg-[#FFBD00] px-7 py-3.5 text-sm font-bold text-[#1D1D1B] shadow-lg shadow-[#FFBD00]/15 transition-all duration-200 hover:bg-[#e5aa00] active:scale-[0.98] sm:text-base cursor-pointer"
+              >
+                <span>{t.hero.ctaCatalogue}</span>
+                <ArrowRight
+                  className={`h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 ${
+                    dir === "rtl" ? "rotate-180 group-hover:-translate-x-1" : ""
+                  }`}
+                />
+              </button>
+
+              <a
+                href="#curated-gallery"
+                className="inline-flex items-center gap-2 rounded-full border border-[#434343] bg-[#262623]/80 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:border-[#FFBD00]/70 hover:bg-[#2f2f2b] sm:text-base"
+              >
+                {t.hero.ctaGallery}
+              </a>
+            </div>
+
+            {/* Subtle Trust Metrics Bar */}
+            <div className="mt-12 grid grid-cols-3 gap-4 border-t border-[#434343]/70 pt-7 sm:max-w-lg sm:gap-8">
+              <div>
+                <p className="text-xl font-bold text-[#FFBD00] sm:text-2xl">100%</p>
+                <p className="mt-0.5 text-xs text-[#B5B5B0]">{t.hero.statFleet}</p>
+              </div>
+              <div>
+                <p className="text-xl font-bold text-[#FFBD00] sm:text-2xl">24/7</p>
+                <p className="mt-0.5 text-xs text-[#B5B5B0]">{t.hero.statService}</p>
+              </div>
+              <div>
+                <p className="text-xl font-bold text-[#FFBD00] sm:text-2xl">EGY</p>
+                <p className="mt-0.5 text-xs text-[#B5B5B0]">{t.hero.statCoverage}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* COMPANY OVERVIEW & SERVICE PILLARS */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-22 lg:px-8">
+        <div className="max-w-2xl">
+          <p className="text-xs font-bold tracking-[0.24em] text-[#FFBD00] uppercase">
+            {t.about.sectionLabel}
+          </p>
+          <h2 className="mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-4xl">
+            {t.about.title}
+          </h2>
+          <p className="mt-3.5 text-sm leading-relaxed text-[#B5B5B0] sm:text-base">
+            {t.about.subtitle}
+          </p>
+        </div>
+
+        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {pillars.map((pillar) => {
+            const Icon = pillar.icon;
+            return (
+              <div
+                key={pillar.title}
+                className="group rounded-2xl border border-[#434343]/80 bg-[#262623] p-6 transition-all duration-200 hover:border-[#FFBD00]/60 hover:bg-[#2C2C28]"
+              >
+                <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#1D1D1B] text-[#FFBD00] ring-1 ring-[#434343]">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <h3 className="text-base font-bold text-white">{pillar.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#B5B5B0]">
+                  {pillar.desc}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* CURATED VISUAL GALLERY */}
+      <section
+        id="curated-gallery"
+        className="border-t border-[#434343]/60 bg-[#181816]"
+      >
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-22 lg:px-8">
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div className="max-w-xl">
+              <p className="text-xs font-bold tracking-[0.24em] text-[#FFBD00] uppercase">
+                {t.gallery.sectionLabel}
+              </p>
+              <h2 className="mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-4xl">
+                {t.gallery.title}
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#B5B5B0] sm:text-base">
+                {t.gallery.subtitle}
+              </p>
+            </div>
+
+            {/* Category Filter Pills */}
+            <div className="flex flex-wrap gap-2">
+              {filterButtons.map((btn) => {
+                const active = selectedCategory === btn.key;
+                return (
+                  <button
+                    key={btn.key}
+                    type="button"
+                    onClick={() => setSelectedCategory(btn.key)}
+                    className={`rounded-full px-4 py-2 text-xs font-semibold transition-all duration-200 sm:text-sm cursor-pointer ${
+                      active
+                        ? "bg-[#FFBD00] text-[#1D1D1B]"
+                        : "border border-[#434343] bg-[#262623] text-white/80 hover:border-[#FFBD00]/60 hover:text-white"
+                    }`}
+                  >
+                    {btn.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Gallery Grid */}
+          {filteredGallery.length === 0 ? (
+            <div className="mt-10 rounded-2xl border border-[#434343]/70 bg-[#262623] p-12 text-center text-sm text-[#B5B5B0]">
+              {t.gallery.empty}
+            </div>
+          ) : (
+            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredGallery.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setLightboxItem(item)}
+                  className="group relative overflow-hidden rounded-2xl border border-[#434343]/80 bg-[#262623] text-start transition-all duration-300 hover:border-[#FFBD00]/70 cursor-pointer"
+                >
+                  <div className="aspect-[16/10] w-full overflow-hidden bg-[#141413]">
+                    <img
+                      src={item.imageUrl}
+                      alt={item.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="p-5">
+                    <span className="inline-block rounded-md bg-[#1D1D1B] px-2.5 py-1 text-[11px] font-semibold tracking-wider text-[#FFBD00] uppercase ring-1 ring-[#434343]">
+                      {getCategoryLabel(item.category)}
+                    </span>
+                    <h3 className="mt-3 text-base font-bold text-white group-hover:text-[#FFBD00] transition-colors">
+                      {item.title}
+                    </h3>
+                    {item.caption && (
+                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#B5B5B0] sm:text-sm">
+                        {item.caption}
+                      </p>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Bottom CTA Banner */}
+          <div className="mt-14 flex flex-col items-start justify-between gap-6 rounded-2xl border border-[#434343] bg-[#262623] p-6 sm:flex-row sm:items-center sm:p-8">
+            <div>
+              <p className="text-xs font-bold tracking-[0.22em] text-[#FFBD00] uppercase">
+                {t.hero.tagline}
+              </p>
+              <h3 className="mt-1.5 text-xl font-bold text-white sm:text-2xl">
+                {t.catalogue.title}
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={onExploreCatalogue}
+              className="inline-flex items-center gap-2 rounded-full bg-[#FFBD00] px-6 py-3 text-sm font-bold text-[#1D1D1B] transition-colors hover:bg-[#e5aa00] cursor-pointer"
+            >
+              <span>{t.hero.ctaCatalogue}</span>
+              <ChevronRight
+                className={`h-4 w-4 ${dir === "rtl" ? "rotate-180" : ""}`}
+              />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* LIGHTBOX MODAL */}
+      {lightboxItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+          onClick={() => setLightboxItem(null)}
+        >
+          <div
+            className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-[#434343] bg-[#1D1D1B] shadow-2xl animate-fade-up"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxItem(null)}
+              aria-label={t.vehicleDetail.close}
+              className="absolute end-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/75 text-white ring-1 ring-[#434343] transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <div className="aspect-[16/10] w-full bg-black">
+              <img
+                src={lightboxItem.imageUrl}
+                alt={lightboxItem.title}
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <div className="p-5 sm:p-6">
+              <span className="inline-block rounded-md bg-[#262623] px-2.5 py-1 text-[11px] font-semibold tracking-wider text-[#FFBD00] uppercase">
+                {getCategoryLabel(lightboxItem.category)}
+              </span>
+              <h3 className="mt-2 text-lg font-bold text-white sm:text-xl">
+                {lightboxItem.title}
+              </h3>
+              {lightboxItem.caption && (
+                <p className="mt-1.5 text-sm leading-relaxed text-[#B5B5B0]">
+                  {lightboxItem.caption}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

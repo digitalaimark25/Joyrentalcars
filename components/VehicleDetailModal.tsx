@@ -1,0 +1,204 @@
+"use client";
+
+import React from "react";
+import {
+  X,
+  Users,
+  Briefcase,
+  Settings2,
+  Fuel,
+  Wind,
+  Wifi,
+  UserCheck,
+  Check,
+  CalendarCheck,
+} from "lucide-react";
+import type { Car } from "@/lib/types";
+import { useI18n } from "@/lib/i18n/context";
+import { Car360Viewer } from "./Car360Viewer";
+
+interface VehicleDetailModalProps {
+  car: Car;
+  onClose: () => void;
+  onReserve: (car: Car) => void;
+}
+
+export function VehicleDetailModal({
+  car,
+  onClose,
+  onReserve,
+}: VehicleDetailModalProps) {
+  const { t } = useI18n();
+
+  const transmissionLabel =
+    car.transmission === "Automatic"
+      ? t.vehicleDetail.automatic
+      : t.vehicleDetail.manual;
+
+  const fuelLabel = (() => {
+    switch (car.fuelType) {
+      case "Hybrid":
+        return t.vehicleDetail.hybrid;
+      case "Diesel":
+        return t.vehicleDetail.diesel;
+      case "Electric":
+        return t.vehicleDetail.electric;
+      default:
+        return t.vehicleDetail.petrol;
+    }
+  })();
+
+  const specs = [
+    {
+      icon: Users,
+      label: t.vehicleDetail.passengers,
+      value: `${car.passengers} ${t.catalogue.passengersUnit}`,
+    },
+    {
+      icon: Briefcase,
+      label: t.vehicleDetail.luggage,
+      value: `${car.luggage} ${t.catalogue.luggageUnit}`,
+    },
+    {
+      icon: Settings2,
+      label: t.vehicleDetail.transmission,
+      value: transmissionLabel,
+    },
+    {
+      icon: Fuel,
+      label: t.vehicleDetail.fuelType,
+      value: fuelLabel,
+    },
+    {
+      icon: Wind,
+      label: t.vehicleDetail.airConditioning,
+      value: car.hasAC ? t.vehicleDetail.included : t.vehicleDetail.unavailable,
+    },
+    {
+      icon: Wifi,
+      label: t.vehicleDetail.wifi,
+      value: car.hasWifi
+        ? t.vehicleDetail.included
+        : t.vehicleDetail.unavailable,
+    },
+    {
+      icon: UserCheck,
+      label: t.vehicleDetail.chauffeur,
+      value: car.hasChauffeur
+        ? t.vehicleDetail.available
+        : t.vehicleDetail.unavailable,
+    },
+  ];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/85 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="relative flex max-h-[95vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-[#434343] bg-[#1D1D1B] shadow-2xl animate-fade-up sm:rounded-3xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Sticky Modal Header */}
+        <div className="flex items-center justify-between border-b border-[#434343]/80 bg-[#1D1D1B] px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold tracking-[0.2em] text-[#FFBD00] uppercase">
+              {car.category} • {car.year}
+            </p>
+            <h2 className="truncate text-lg font-extrabold text-white sm:text-2xl">
+              {car.name}
+            </h2>
+          </div>
+          <button
+            id="vehicle-detail-close-btn"
+            type="button"
+            onClick={onClose}
+            aria-label={t.vehicleDetail.close}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#434343] bg-[#262623] text-white transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Scrollable Body */}
+        <div className="flex-1 space-y-6 overflow-y-auto p-5 sm:p-6">
+          {/* Interactive 3D / 360° Car Viewer */}
+          <Car360Viewer
+            carName={car.name}
+            coverImage={car.coverImage}
+            galleryImages={car.galleryImages}
+            model3dUrl={car.model3dUrl}
+          />
+
+          {/* Description */}
+          {car.description && (
+            <p className="text-sm leading-relaxed text-[#D4D4CF] sm:text-base">
+              {car.description}
+            </p>
+          )}
+
+          {/* Specifications Grid */}
+          <div>
+            <h3 className="mb-3 text-xs font-bold tracking-[0.2em] text-[#FFBD00] uppercase">
+              {t.vehicleDetail.specsTitle}
+            </h3>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {specs.map((spec) => {
+                const Icon = spec.icon;
+                return (
+                  <div
+                    key={spec.label}
+                    className="rounded-xl border border-[#434343]/80 bg-[#262623] p-3.5"
+                  >
+                    <div className="flex items-center gap-2 text-[#FFBD00]">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate text-[11px] font-medium text-[#B5B5B0]">
+                        {spec.label}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-sm font-bold text-white">
+                      {spec.value}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Key Features */}
+          {car.features && car.features.length > 0 && (
+            <div>
+              <h3 className="mb-3 text-xs font-bold tracking-[0.2em] text-[#FFBD00] uppercase">
+                {t.vehicleDetail.featuresTitle}
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {car.features.map((feat) => (
+                  <span
+                    key={feat}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#434343] bg-[#262623] px-3.5 py-1.5 text-xs font-medium text-white"
+                  >
+                    <Check className="h-3.5 w-3.5 text-[#FFBD00]" />
+                    <span>{feat}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Prominent Bottom CTA Bar */}
+        <div className="border-t border-[#434343]/80 bg-[#181816] px-5 py-4 sm:px-6">
+          <button
+            id="reserve-this-car-btn"
+            type="button"
+            onClick={() => onReserve(car)}
+            className="flex w-full items-center justify-center gap-2.5 rounded-full bg-[#FFBD00] px-6 py-4 text-sm font-extrabold tracking-wide text-[#1D1D1B] shadow-lg shadow-[#FFBD00]/20 transition-all hover:bg-[#e5aa00] active:scale-[0.99] sm:text-base cursor-pointer"
+          >
+            <CalendarCheck className="h-5 w-5" />
+            <span>{t.vehicleDetail.reserveCta}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
