@@ -12,6 +12,8 @@ import {
   MoveHorizontal,
   Maximize2,
   Minimize2,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import {
@@ -66,16 +68,33 @@ export function Car360Viewer({
   const [autoSpin, setAutoSpin] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [zoom, setZoom] = useState(1);
   const [loadedCount, setLoadedCount] = useState(0);
   const [allPreloaded, setAllPreloaded] = useState(frameCount <= 1);
+
+  // Fullscreen zoom (1x..3x) & pan refs for locked 60fps pinch/drag/wheel
+  const zoomRef = useRef<number>(1);
+  const panRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
+    new Map()
+  );
+  const pinchStartDistRef = useRef<number | null>(null);
+  const pinchStartZoomRef = useRef<number>(1);
+  const lastTapTimeRef = useRef<number>(0);
+  const lastPointerYRef = useRef<number>(0);
 
   useEffect(() => {
     autoSpinRef.current = autoSpin;
   }, [autoSpin]);
 
-  // Allow Escape key to exit fullscreen
+  // Reset zoom & pan when exiting fullscreen; Escape exits fullscreen
   useEffect(() => {
-    if (!isFullscreen) return;
+    if (!isFullscreen) {
+      zoomRef.current = 1;
+      panRef.current = { x: 0, y: 0 };
+      setZoom(1);
+      return;
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setIsFullscreen(false);
@@ -100,6 +119,20 @@ export function Car360Viewer({
       mounted = false;
     };
   }, [has3dModel]);
+
+  const clampPan = useCallback(
+    (x: number, y: number, currentZoom: number) => {
+      const container = containerRef.current;
+      if (!container || currentZoom <= 1.01) return { x: 0, y: 0 };
+      const maxX = ((currentZoom - 1) * container.clientWidth) / 2;
+      const maxY = ((currentZoom - 1) * container.clientHeight) / 2;
+      return {
+        x: Math.max(-maxX, Math.min(maxX, x)),
+        y: Math.max(-maxY, Math.min(maxY, y)),
+      };
+    },
+    []
+  );
 
   // Draw the single sharp active frame onto the HiDPI canvas (zero blur/ghosting)
   const drawFrame = useCallback(
@@ -139,7 +172,7 @@ export function Car360Viewer({
       ctx.imageSmoothingQuality = "high";
 
       if (isFullscreen) {
-        // Object-contain in fullscreen so the entire car is visible as large as possible without cropping
+        // Object-contain in fullscreen + smooth zoom & pan
         let dw = targetW;
         let dh = targetH;
         if (imgRatio > canvasRatio) {
@@ -147,9 +180,22 @@ export function Car360Viewer({
         } else {
           dw = targetH * imgRatio;
         }
-        const dx = (targetW - dw) / 2;
-        const dy = (targetH - dh) / 2;
-        ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, dx, dy, dw, dh);
+        const z = zoomRef.current;
+        const scaledW = dw * z;
+        const scaledH = dh * z;
+        const dx = (targetW - scaledW) / 2 + panRef.current.x * dpr;
+        const dy = (targetH - scaledH) / 2 + panRef.current.y * dpr;
+        ctx.drawImage(
+          img,
+          0,
+          0,
+          img.naturalWidth,
+          img.naturalHeight,
+          dx,
+          dy,
+          scaledW,
+          scaledH
+        );
       } else {
         // Object-cover in card view
         let sx = 0;
@@ -169,6 +215,17 @@ export function Car360Viewer({
       }
     },
     [frameCount, isFullscreen]
+  );
+
+  const applyZoom = useCallback(
+    (nextZoomRaw: number) => {
+      const nextZoom = Math.max(1, Math.min(3, Number(nextZoomRaw.toFixed(2))));
+      zoomRef.current = nextZoom;
+      panRef.current = clampPan(panRef.current.x, panRef.current.y, nextZoom);
+      setZoom(nextZoom);
+      drawFrame(frameFloatRef.current);
+    },
+    [clampPan, drawFrame]
   );
 
   // Preload & pre-decode all spinFrames into memory immediately on open
@@ -288,26 +345,86 @@ export function Car360Viewer({
     return () => window.cancelAnimationFrame(rafId);
   }, [has3dModel, frameCount, drawFrame]);
 
-  // Pointer drag handlers with velocity tracking for natural flick momentum
+  // Pointer drag + 2-finger pinch-to-zoom + double-tap zoom + pan when zoomed
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (frameCount <= 1) return;
+    if (frameCount <= 1 && !isFullscreen) return;
+
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    e.currentTarget.setPointerCapture(e.pointerId);
+
+    // 2-finger pinch gesture in fullscreen
+    if (isFullscreen && activePointersRef.current.size === 2) {
+      const pts = Array.from(activePointersRef.current.values());
+      pinchStartDistRef.current = Math.hypot(
+        pts[1].x - pts[0].x,
+        pts[1].y - pts[0].y
+      );
+      pinchStartZoomRef.current = zoomRef.current;
+      isDraggingRef.current = false;
+      setIsDragging(false);
+      return;
+    }
+
+    // Double-tap to toggle 2x zoom in fullscreen
+    if (isFullscreen && activePointersRef.current.size === 1) {
+      const now = performance.now();
+      if (now - lastTapTimeRef.current < 280) {
+        lastTapTimeRef.current = 0;
+        applyZoom(zoomRef.current > 1.2 ? 1 : 2);
+        return;
+      }
+      lastTapTimeRef.current = now;
+    }
+
     setAutoSpin(false);
     isDraggingRef.current = true;
     setIsDragging(true);
     velocityRef.current = 0;
     lastPointerXRef.current = e.clientX;
+    lastPointerYRef.current = e.clientY;
     lastMoveTimeRef.current = performance.now();
-    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current || frameCount <= 1) return;
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    // Handle 2-finger pinch-to-zoom in fullscreen
+    if (
+      isFullscreen &&
+      activePointersRef.current.size === 2 &&
+      pinchStartDistRef.current
+    ) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const scale = dist / Math.max(10, pinchStartDistRef.current);
+      applyZoom(pinchStartZoomRef.current * scale);
+      return;
+    }
+
+    if (!isDraggingRef.current) return;
 
     const now = performance.now();
     const dx = e.clientX - lastPointerXRef.current;
+    const dy = e.clientY - lastPointerYRef.current;
     const dt = Math.max(8, now - lastMoveTimeRef.current);
     lastPointerXRef.current = e.clientX;
+    lastPointerYRef.current = e.clientY;
     lastMoveTimeRef.current = now;
+
+    // When zoomed in during fullscreen, 1-finger drag pans smoothly around the car
+    if (isFullscreen && zoomRef.current > 1.05) {
+      panRef.current = clampPan(
+        panRef.current.x + dx,
+        panRef.current.y + dy,
+        zoomRef.current
+      );
+      drawFrame(frameFloatRef.current);
+      return;
+    }
+
+    if (frameCount <= 1) return;
 
     const width = containerRef.current?.clientWidth || 640;
     const framesPerPx = (frameCount * 1.15) / Math.max(280, width);
@@ -327,16 +444,31 @@ export function Car360Viewer({
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current) return;
-    isDraggingRef.current = false;
-    setIsDragging(false);
-    // Clamp max flick velocity for graceful luxury turntable spin
-    velocityRef.current = Math.max(-2.2, Math.min(2.2, velocityRef.current));
+    activePointersRef.current.delete(e.pointerId);
+    if (activePointersRef.current.size < 2) {
+      pinchStartDistRef.current = null;
+    }
+
+    if (isDraggingRef.current) {
+      isDraggingRef.current = false;
+      setIsDragging(false);
+      if (!isFullscreen || zoomRef.current <= 1.05) {
+        velocityRef.current = Math.max(-2.2, Math.min(2.2, velocityRef.current));
+      }
+    }
+
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
       // Ignore if pointer capture already released
     }
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (!isFullscreen) return;
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.25 : -0.25;
+    applyZoom(zoomRef.current + delta);
   };
 
   const stepFrame = (delta: number) => {
@@ -447,16 +579,17 @@ export function Car360Viewer({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
+        onWheel={handleWheel}
         className={`relative w-full select-none overflow-hidden bg-[#1D1D1B] ${
           isFullscreen ? "flex-1" : "aspect-[16/10] sm:aspect-[16/9]"
         } ${
-          frameCount > 1
+          frameCount > 1 || isFullscreen
             ? isDragging
               ? "cursor-grabbing"
               : "cursor-grab"
             : ""
         }`}
-        style={{ touchAction: "pan-y" }}
+        style={{ touchAction: isFullscreen ? "none" : "pan-y" }}
       >
         {/* Immediate fallback cover image underneath until canvas paints frame 0 */}
         <img
@@ -591,6 +724,37 @@ export function Car360Viewer({
         </p>
 
         <div className="flex items-center gap-2">
+          {isFullscreen && (
+            <div className="inline-flex items-center overflow-hidden rounded-full border border-[#434343] bg-[#262623]">
+              <button
+                type="button"
+                onClick={() => applyZoom(zoomRef.current - 0.5)}
+                disabled={zoom <= 1.01}
+                aria-label="Zoom out"
+                className="flex h-7 w-8 items-center justify-center text-white transition-colors hover:bg-[#434343] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ZoomOut className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => applyZoom(1)}
+                aria-label="Reset zoom"
+                className="min-w-[2.75rem] border-x border-[#434343] px-2 py-1 text-[11px] font-bold text-[#FFBD00] hover:bg-[#434343]/60 cursor-pointer"
+              >
+                {zoom.toFixed(1)}×
+              </button>
+              <button
+                type="button"
+                onClick={() => applyZoom(zoomRef.current + 0.5)}
+                disabled={zoom >= 2.99}
+                aria-label="Zoom in"
+                className="flex h-7 w-8 items-center justify-center text-white transition-colors hover:bg-[#434343] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ZoomIn className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
           {frameCount > 1 && (
             <button
               type="button"
