@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { put } from "@vercel/blob";
 import { isAdminAuthenticated } from "@/lib/admin-session";
 
-const ALLOWED_IMAGE_EXTS = new Set(["jpg", "jpeg", "png", "webp", "avif"]);
+const ALLOWED_IMAGE_EXTS = new Set(["jpg", "jpeg", "png", "webp", "avif", "heic"]);
 const ALLOWED_MODEL_EXTS = new Set(["glb"]);
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_MODEL_BYTES = 50 * 1024 * 1024; // 50 MB
@@ -14,7 +14,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+    if (!blobToken) {
       return NextResponse.json(
         {
           error:
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
     }
 
     const ext = file.name.split(".").pop()?.toLowerCase() || "";
-    const isImage = ALLOWED_IMAGE_EXTS.has(ext);
+    const isImage = ALLOWED_IMAGE_EXTS.has(ext) || file.type.startsWith("image/");
     const isModel = ALLOWED_MODEL_EXTS.has(ext);
 
     if (!isImage && !isModel) {
@@ -64,9 +65,12 @@ export async function POST(request: Request) {
       .replace(/[^a-zA-Z0-9._-]/g, "-")
       .replace(/-+/g, "-");
     const pathname = `joy-car-rental/${folder}/${Date.now()}-${safeName}`;
+    const buffer = Buffer.from(await file.arrayBuffer());
 
-    const blob = await put(pathname, file, {
+    const blob = await put(pathname, buffer, {
       access: "public",
+      addRandomSuffix: true,
+      token: blobToken,
       contentType: isModel
         ? "model/gltf-binary"
         : file.type || "application/octet-stream",
@@ -75,8 +79,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ url: blob.url, pathname: blob.pathname });
   } catch (error) {
     console.error("Upload API error:", error);
+    const rawMsg =
+      error instanceof Error ? error.message : "Unknown upload error";
+    const safeMsg = rawMsg.replace(/vercel_blob_rw_[a-zA-Z0-9_-]+/g, "[REDACTED]");
     return NextResponse.json(
-      { error: "Failed to upload file to Vercel Blob." },
+      { error: `Failed to upload file to Vercel Blob: ${safeMsg}` },
       { status: 500 }
     );
   }
