@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   RotateCw,
   Play,
@@ -9,6 +10,8 @@ import {
   ChevronRight,
   Box,
   MoveHorizontal,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import {
@@ -62,12 +65,25 @@ export function Car360Viewer({
   const [activeIndex, setActiveIndex] = useState(0);
   const [autoSpin, setAutoSpin] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [loadedCount, setLoadedCount] = useState(0);
   const [allPreloaded, setAllPreloaded] = useState(frameCount <= 1);
 
   useEffect(() => {
     autoSpinRef.current = autoSpin;
   }, [autoSpin]);
+
+  // Allow Escape key to exit fullscreen
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsFullscreen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isFullscreen]);
 
   // Dynamically load @google/model-viewer only when a .glb URL is present
   useEffect(() => {
@@ -118,24 +134,41 @@ export function Car360Viewer({
 
       const imgRatio = img.naturalWidth / img.naturalHeight;
       const canvasRatio = targetW / targetH;
-      let sx = 0;
-      let sy = 0;
-      let sw = img.naturalWidth;
-      let sh = img.naturalHeight;
-
-      if (imgRatio > canvasRatio) {
-        sw = img.naturalHeight * canvasRatio;
-        sx = (img.naturalWidth - sw) / 2;
-      } else {
-        sh = img.naturalWidth / canvasRatio;
-        sy = (img.naturalHeight - sh) / 2;
-      }
 
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+
+      if (isFullscreen) {
+        // Object-contain in fullscreen so the entire car is visible as large as possible without cropping
+        let dw = targetW;
+        let dh = targetH;
+        if (imgRatio > canvasRatio) {
+          dh = targetW / imgRatio;
+        } else {
+          dw = targetH * imgRatio;
+        }
+        const dx = (targetW - dw) / 2;
+        const dy = (targetH - dh) / 2;
+        ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, dx, dy, dw, dh);
+      } else {
+        // Object-cover in card view
+        let sx = 0;
+        let sy = 0;
+        let sw = img.naturalWidth;
+        let sh = img.naturalHeight;
+
+        if (imgRatio > canvasRatio) {
+          sw = img.naturalHeight * canvasRatio;
+          sx = (img.naturalWidth - sw) / 2;
+        } else {
+          sh = img.naturalWidth / canvasRatio;
+          sy = (img.naturalHeight - sh) / 2;
+        }
+
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+      }
     },
-    [frameCount]
+    [frameCount, isFullscreen]
   );
 
   // Preload & pre-decode all spinFrames into memory immediately on open
@@ -194,15 +227,21 @@ export function Car360Viewer({
     };
   }, [has3dModel, frames, frameCount, drawFrame]);
 
-  // Keep canvas crisp on resize
+  // Keep canvas crisp on resize and immediately redraw when toggling fullscreen
   useEffect(() => {
     if (has3dModel || !containerRef.current) return;
+    const rafId = window.requestAnimationFrame(() => {
+      drawFrame(frameFloatRef.current);
+    });
     const observer = new ResizeObserver(() => {
       drawFrame(frameFloatRef.current);
     });
     observer.observe(containerRef.current);
-    return () => observer.disconnect();
-  }, [has3dModel, drawFrame]);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
+  }, [has3dModel, drawFrame, isFullscreen]);
 
   // 60fps requestAnimationFrame loop for momentum/inertia & smooth auto-spin
   useEffect(() => {
@@ -312,9 +351,21 @@ export function Car360Viewer({
 
   // Mode 1: Interactive 3D .glb viewer via @google/model-viewer
   if (has3dModel && model3dUrl) {
-    return (
-      <div className="relative overflow-hidden rounded-2xl border border-[#434343] bg-[#1D1D1B]">
-        <div className="aspect-[16/10] w-full sm:aspect-[16/9]">
+    const viewer3d = (
+      <div
+        className={
+          isFullscreen
+            ? "fixed inset-0 z-[70] flex h-[100dvh] w-screen flex-col bg-[#1D1D1B] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+            : "relative overflow-hidden rounded-2xl border border-[#434343] bg-[#1D1D1B]"
+        }
+      >
+        <div
+          className={
+            isFullscreen
+              ? "relative flex-1 w-full"
+              : "relative aspect-[16/10] w-full sm:aspect-[16/9]"
+          }
+        >
           {modelViewerReady ? (
             React.createElement("model-viewer", {
               src: model3dUrl,
@@ -338,6 +389,20 @@ export function Car360Viewer({
               />
             </div>
           )}
+
+          {/* Fullscreen Toggle Button */}
+          <button
+            type="button"
+            onClick={() => setIsFullscreen((prev) => !prev)}
+            aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+            className="absolute end-3.5 top-3.5 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-[#434343] bg-[#1D1D1B]/85 text-white backdrop-blur-md transition-colors hover:border-[#FFBD00] hover:bg-[#FFBD00] hover:text-[#1D1D1B] active:scale-95 cursor-pointer"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="h-4 w-4" />
+            ) : (
+              <Maximize2 className="h-4 w-4" />
+            )}
+          </button>
         </div>
 
         <div className="flex items-center justify-between border-t border-[#434343]/70 bg-[#1D1D1B]/95 px-4 py-2.5 text-xs text-[#B5B5B0]">
@@ -349,6 +414,10 @@ export function Car360Viewer({
         </div>
       </div>
     );
+
+    return isFullscreen && typeof document !== "undefined"
+      ? createPortal(viewer3d, document.body)
+      : viewer3d;
   }
 
   // Mode 2: Ultra-Smooth 60fps Canvas 360° Turntable Viewer
@@ -363,8 +432,14 @@ export function Car360Viewer({
   const ringOffset =
     ringCircumference - (angleDegrees / 360) * ringCircumference;
 
-  return (
-    <div className="overflow-hidden rounded-2xl border border-[#434343] bg-[#1D1D1B]">
+  const viewer360 = (
+    <div
+      className={
+        isFullscreen
+          ? "fixed inset-0 z-[70] flex h-[100dvh] w-screen flex-col bg-[#1D1D1B] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+          : "overflow-hidden rounded-2xl border border-[#434343] bg-[#1D1D1B]"
+      }
+    >
       {/* 60fps Drag Turntable Stage */}
       <div
         ref={containerRef}
@@ -372,7 +447,9 @@ export function Car360Viewer({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className={`relative aspect-[16/10] w-full select-none overflow-hidden bg-[#1D1D1B] sm:aspect-[16/9] ${
+        className={`relative w-full select-none overflow-hidden bg-[#1D1D1B] ${
+          isFullscreen ? "flex-1" : "aspect-[16/10] sm:aspect-[16/9]"
+        } ${
           frameCount > 1
             ? isDragging
               ? "cursor-grabbing"
@@ -386,7 +463,9 @@ export function Car360Viewer({
           src={coverImage || frames[0]}
           alt={carName}
           draggable={false}
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          className={`pointer-events-none absolute inset-0 h-full w-full ${
+            isFullscreen ? "object-contain" : "object-cover"
+          }`}
         />
 
         {/* HiDPI 60fps Canvas Layer */}
@@ -454,28 +533,49 @@ export function Car360Viewer({
           </div>
         </div>
 
+        {/* Fullscreen Toggle Button (Top-End Corner) */}
+        <button
+          id="viewer-fullscreen-btn"
+          type="button"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsFullscreen((prev) => !prev);
+          }}
+          aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+          className="absolute end-3.5 top-3.5 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-[#434343] bg-[#1D1D1B]/85 text-white backdrop-blur-md transition-colors hover:border-[#FFBD00] hover:bg-[#FFBD00] hover:text-[#1D1D1B] active:scale-95 cursor-pointer"
+        >
+          {isFullscreen ? (
+            <Minimize2 className="h-4 w-4" />
+          ) : (
+            <Maximize2 className="h-4 w-4" />
+          )}
+        </button>
+
         {/* Left / Right Step Buttons */}
         {frameCount > 1 && (
           <>
             <button
               type="button"
+              onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
                 stepFrame(-1);
               }}
               aria-label="Previous angle"
-              className="absolute start-3 top-1/2 z-10 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-[#1D1D1B]/75 text-white ring-1 ring-[#434343] backdrop-blur-sm transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
+              className="absolute start-3 top-1/2 z-10 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-[#1D1D1B]/75 text-white ring-1 ring-[#434343] backdrop-blur-sm transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] active:scale-95 cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
             <button
               type="button"
+              onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
                 stepFrame(1);
               }}
               aria-label="Next angle"
-              className="absolute end-3 top-1/2 z-10 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-[#1D1D1B]/75 text-white ring-1 ring-[#434343] backdrop-blur-sm transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
+              className="absolute end-3 top-1/2 z-10 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-[#1D1D1B]/75 text-white ring-1 ring-[#434343] backdrop-blur-sm transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] active:scale-95 cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -490,27 +590,29 @@ export function Car360Viewer({
           <span>{t.vehicleDetail.dragToSpin360}</span>
         </p>
 
-        {frameCount > 1 && (
-          <button
-            type="button"
-            onClick={() => {
-              velocityRef.current = 0;
-              setAutoSpin((prev) => !prev);
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-              autoSpin
-                ? "bg-[#FFBD00] text-[#1D1D1B]"
-                : "border border-[#434343] bg-[#262623] text-white hover:border-[#FFBD00]"
-            }`}
-          >
-            {autoSpin ? (
-              <Pause className="h-3 w-3" />
-            ) : (
-              <Play className="h-3 w-3" />
-            )}
-            <span>{t.vehicleDetail.autoSpin}</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {frameCount > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                velocityRef.current = 0;
+                setAutoSpin((prev) => !prev);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold transition-colors active:scale-95 cursor-pointer ${
+                autoSpin
+                  ? "bg-[#FFBD00] text-[#1D1D1B]"
+                  : "border border-[#434343] bg-[#262623] text-white hover:border-[#FFBD00]"
+              }`}
+            >
+              {autoSpin ? (
+                <Pause className="h-3 w-3" />
+              ) : (
+                <Play className="h-3 w-3" />
+              )}
+              <span>{t.vehicleDetail.autoSpin}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Angle Scrubber (for 36-frame spins) OR Thumbnail Strip (for <= 12 photos) */}
@@ -565,4 +667,8 @@ export function Car360Viewer({
       )}
     </div>
   );
+
+  return isFullscreen && typeof document !== "undefined"
+    ? createPortal(viewer360, document.body)
+    : viewer360;
 }
