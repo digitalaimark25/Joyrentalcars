@@ -31,7 +31,7 @@ import {
 import type { Car, FuelType, TransmissionType } from "@/lib/types";
 import type { AdminTranslations } from "@/lib/i18n/adminTranslations";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
-import { SEED_CARS } from "@/lib/seed-data";
+import { SEED_CARS, V_CLASS_360_FRAMES } from "@/lib/seed-data";
 import { uploadToVercelBlob } from "./uploadHelper";
 import {
   compressPhotoBatchToWebp,
@@ -412,48 +412,55 @@ export function FleetTab({ t }: FleetTabProps) {
     setFeedback(null);
     setSuccessMsg(null);
     try {
-      const spinFrames = Array.from({ length: 36 }, (_, idx) => {
-        const num = String(idx + 1).padStart(2, "0");
-        return `/images/demo-360/frame-${num}.webp`;
-      });
+      const existingVClass = cars.find((c) =>
+        /v[-\s]?class|mercedes[-\s]?v/i.test(c.name || "")
+      );
 
-      await addDoc(collection(db, "cars"), {
-        name: "Mercedes-Benz E 300 (2023) - Obsidian Black",
-        brand: "Mercedes-Benz",
-        category: "Luxury Sedan",
-        year: 2023,
-        passengers: 4,
-        luggage: 3,
-        transmission: "Automatic",
-        fuelType: "Hybrid",
-        hasAC: true,
-        hasWifi: true,
-        hasChauffeur: true,
-        features: [
-          "Nappa Leather Interior",
-          "Ambient Lighting",
-          "Burmester Sound",
-          "VIP Airport Meet & Greet",
-          "Tinted Privacy Glass",
-        ],
-        description:
-          "Refined executive comfort engineered for Cairo business transfers, diplomatic itineraries, and seamless airport arrivals.",
-        coverImage: spinFrames[0],
-        galleryImages: [spinFrames[0]],
-        spinFrames,
-        model3dUrl: "",
-        visible: true,
-        sortOrder: 0,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      if (existingVClass) {
+        await updateDoc(doc(db, "cars", existingVClass.id), {
+          coverImage: V_CLASS_360_FRAMES[0],
+          spinFrames: V_CLASS_360_FRAMES,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await addDoc(collection(db, "cars"), {
+          name: "Mercedes-Benz V-Class VIP",
+          brand: "Mercedes-Benz",
+          category: "VIP Van",
+          year: 2025,
+          passengers: 7,
+          luggage: 7,
+          transmission: "Automatic",
+          fuelType: "Diesel",
+          hasAC: true,
+          hasWifi: true,
+          hasChauffeur: true,
+          features: [
+            "Conference Face-to-Face Seating",
+            "Electric Sliding Doors",
+            "High-Speed Onboard Wi-Fi",
+            "USB-C at Every Seat",
+            "Chilled Refreshments",
+          ],
+          description:
+            "First-class mobile lounge crafted for delegations, celebrity entourages, and private family tours across Egypt.",
+          coverImage: V_CLASS_360_FRAMES[0],
+          galleryImages: [V_CLASS_360_FRAMES[0]],
+          spinFrames: V_CLASS_360_FRAMES,
+          model3dUrl: "",
+          visible: true,
+          sortOrder: 0,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
 
       setSuccessMsg(t.fleet.seedDemo360Success);
     } catch (err) {
       setFeedback(
         err instanceof Error
           ? err.message
-          : "Failed to seed Demo 360° Car. Make sure the updated firestore.rules are published."
+          : "Failed to sync V-Class 360° studio frames. Make sure the updated firestore.rules are published."
       );
     } finally {
       setSeedingDemo360(false);

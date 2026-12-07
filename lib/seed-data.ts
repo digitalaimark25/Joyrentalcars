@@ -1,5 +1,19 @@
 import type { Car, GalleryItem } from "./types";
 
+export const V_CLASS_360_FRAMES: string[] = [
+  "/images/v-class-360/frame-02.webp", // 45° Front-Right 3/4 (Hero default)
+  "/images/v-class-360/frame-03.webp", // 90° Right Side Profile
+  "/images/v-class-360/frame-04.webp", // 115° Rear-Right Side
+  "/images/v-class-360/frame-05.webp", // 140° Rear-Right 3/4
+  "/images/v-class-360/frame-06.webp", // 165° Rear-Right Deep
+  "/images/v-class-360/frame-07.webp", // 195° Rear-Left Deep
+  "/images/v-class-360/frame-08.webp", // 220° Rear-Left 3/4
+  "/images/v-class-360/frame-09.webp", // 245° Rear-Left Side
+  "/images/v-class-360/frame-10.webp", // 270° Left Side Profile
+  "/images/v-class-360/frame-11.webp", // 315° Front-Left 3/4
+  "/images/v-class-360/frame-01.webp", // 0° Direct Front
+];
+
 export const SEED_CARS: Car[] = [
   {
     id: "mercedes-e-class",
@@ -120,12 +134,13 @@ export const SEED_CARS: Car[] = [
     ],
     description:
       "First-class mobile lounge crafted for delegations, celebrity entourages, and private family tours across Egypt.",
-    coverImage: "/images/mercedes-v-class.jpg",
+    coverImage: "/images/v-class-360/frame-02.webp",
     galleryImages: [
-      "/images/mercedes-v-class.jpg",
+      "/images/v-class-360/frame-02.webp",
       "/images/gallery-events.jpg",
       "/images/gallery-vip.jpg",
     ],
+    spinFrames: V_CLASS_360_FRAMES,
     model3dUrl: "",
     visible: true,
     sortOrder: 4,

@@ -85,9 +85,9 @@ export function Car360Viewer({
     };
   }, [has3dModel]);
 
-  // Draw a specific frame onto the HiDPI canvas with crisp object-cover framing
+  // Draw a continuous floating-point frame onto the HiDPI canvas with zero-flicker 60fps blending
   const drawFrame = useCallback(
-    (index: number) => {
+    (frameFloat: number) => {
       const canvas = canvasRef.current;
       const container = containerRef.current;
       if (!canvas || !container) return;
@@ -107,33 +107,51 @@ export function Car360Viewer({
       const ctx = canvas.getContext("2d", { alpha: false });
       if (!ctx) return;
 
-      const safeIdx = ((index % frameCount) + frameCount) % frameCount;
-      const img = imagesRef.current[safeIdx] || imagesRef.current[0];
+      const wrapped = ((frameFloat % frameCount) + frameCount) % frameCount;
+      const idxA = Math.floor(wrapped) % frameCount;
+      const idxB = (idxA + 1) % frameCount;
+      const frac = wrapped - Math.floor(wrapped);
 
+      const imgA = imagesRef.current[idxA] || imagesRef.current[0];
+      const imgB = imagesRef.current[idxB];
+
+      ctx.globalAlpha = 1;
       ctx.fillStyle = "#1D1D1B";
       ctx.fillRect(0, 0, targetW, targetH);
 
-      if (!img || !img.complete || img.naturalWidth === 0) return;
+      const drawCover = (img: HTMLImageElement, alpha: number) => {
+        if (!img || !img.complete || img.naturalWidth === 0) return;
+        const imgRatio = img.naturalWidth / img.naturalHeight;
+        const canvasRatio = targetW / targetH;
+        let sx = 0;
+        let sy = 0;
+        let sw = img.naturalWidth;
+        let sh = img.naturalHeight;
 
-      // Compute object-cover crop
-      const imgRatio = img.naturalWidth / img.naturalHeight;
-      const canvasRatio = targetW / targetH;
-      let sx = 0;
-      let sy = 0;
-      let sw = img.naturalWidth;
-      let sh = img.naturalHeight;
+        if (imgRatio > canvasRatio) {
+          sw = img.naturalHeight * canvasRatio;
+          sx = (img.naturalWidth - sw) / 2;
+        } else {
+          sh = img.naturalWidth / canvasRatio;
+          sy = (img.naturalHeight - sh) / 2;
+        }
 
-      if (imgRatio > canvasRatio) {
-        sw = img.naturalHeight * canvasRatio;
-        sx = (img.naturalWidth - sw) / 2;
-      } else {
-        sh = img.naturalWidth / canvasRatio;
-        sy = (img.naturalHeight - sh) / 2;
+        ctx.globalAlpha = alpha;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+      };
+
+      if (imgA) {
+        drawCover(imgA, 1);
       }
 
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+      // Smooth sub-frame cross-blending for 6–20 angle studio orbits so every pixel of drag feels 60fps
+      if (frameCount > 1 && frameCount <= 20 && imgB && frac > 0.01) {
+        drawCover(imgB, frac);
+      }
+
+      ctx.globalAlpha = 1;
     },
     [frameCount]
   );
@@ -162,13 +180,12 @@ export function Car360Viewer({
         done += 1;
         setLoadedCount(done);
 
-        // Draw frame 0 immediately once ready so there's zero blank screen
         if (idx === 0) {
           drawFrame(0);
         }
         if (done >= frameCount) {
           setAllPreloaded(true);
-          drawFrame(Math.round(frameFloatRef.current));
+          drawFrame(frameFloatRef.current);
         }
       };
 
@@ -199,7 +216,7 @@ export function Car360Viewer({
   useEffect(() => {
     if (has3dModel || !containerRef.current) return;
     const observer = new ResizeObserver(() => {
-      drawFrame(Math.round(frameFloatRef.current));
+      drawFrame(frameFloatRef.current);
     });
     observer.observe(containerRef.current);
     return () => observer.disconnect();
@@ -210,33 +227,36 @@ export function Car360Viewer({
     if (has3dModel || frameCount <= 1) return;
 
     let rafId = 0;
-    let lastRenderedIdx = -1;
+    let lastRenderedFloat = -1;
+    let lastReportedIdx = -1;
 
     const tick = () => {
       if (!isDraggingRef.current) {
-        if (Math.abs(velocityRef.current) > 0.004) {
+        if (Math.abs(velocityRef.current) > 0.002) {
           frameFloatRef.current =
             (frameFloatRef.current + velocityRef.current + frameCount * 100) %
             frameCount;
-          velocityRef.current *= 0.92; // Smooth showroom turntable friction
+          velocityRef.current *= 0.92;
         } else {
           velocityRef.current = 0;
           if (autoSpinRef.current) {
-            // Smooth ~6 seconds per full 360° rotation at 60fps
-            const stepPerFrame = frameCount >= 18 ? 0.1 : 0.015;
+            const stepPerFrame = frameCount >= 24 ? 0.1 : frameCount / 360;
             frameFloatRef.current =
               (frameFloatRef.current + stepPerFrame) % frameCount;
           }
         }
       }
 
+      if (Math.abs(frameFloatRef.current - lastRenderedFloat) > 0.001) {
+        lastRenderedFloat = frameFloatRef.current;
+        drawFrame(frameFloatRef.current);
+      }
+
       const nextIdx =
         ((Math.round(frameFloatRef.current) % frameCount) + frameCount) %
         frameCount;
-
-      if (nextIdx !== lastRenderedIdx) {
-        lastRenderedIdx = nextIdx;
-        drawFrame(nextIdx);
+      if (nextIdx !== lastReportedIdx) {
+        lastReportedIdx = nextIdx;
         setActiveIndex(nextIdx);
       }
 
@@ -268,7 +288,6 @@ export function Car360Viewer({
     lastPointerXRef.current = e.clientX;
     lastMoveTimeRef.current = now;
 
-    // Sensitivity scales smoothly with container width & frame count (1 full drag ≈ 360°)
     const width = containerRef.current?.clientWidth || 640;
     const framesPerPx = (frameCount * 1.15) / Math.max(280, width);
     const deltaFrames = -dx * framesPerPx;
@@ -276,14 +295,13 @@ export function Car360Viewer({
     frameFloatRef.current =
       (frameFloatRef.current + deltaFrames + frameCount * 100) % frameCount;
 
-    // Track instantaneous velocity normalized to a 16.67ms (60fps) frame
     const instantVel = (deltaFrames / dt) * 16.67;
     velocityRef.current = velocityRef.current * 0.4 + instantVel * 0.6;
 
+    drawFrame(frameFloatRef.current);
     const nextIdx =
       ((Math.round(frameFloatRef.current) % frameCount) + frameCount) %
       frameCount;
-    drawFrame(nextIdx);
     setActiveIndex(nextIdx);
   };
 

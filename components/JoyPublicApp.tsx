@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
 import type { Car, GalleryItem } from "@/lib/types";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
-import { SEED_CARS, SEED_GALLERY } from "@/lib/seed-data";
+import { SEED_CARS, SEED_GALLERY, V_CLASS_360_FRAMES } from "@/lib/seed-data";
 import { useI18n } from "@/lib/i18n/context";
 import { Header, type MainTab } from "./Header";
 import { OverviewTab } from "./OverviewTab";
@@ -31,10 +31,16 @@ export function JoyPublicApp() {
       carsQuery,
       (snapshot) => {
         if (!snapshot.empty) {
-          const loaded: Car[] = snapshot.docs.map((doc) => ({
-            id: doc.id,
-            ...(doc.data() as Omit<Car, "id">),
-          }));
+          const loaded: Car[] = snapshot.docs.map((doc) => {
+            const data = doc.data() as Omit<Car, "id">;
+            const isVClass = /v[-\s]?class|mercedes[-\s]?v/i.test(data.name || "");
+            const hasSpin = Array.isArray(data.spinFrames) && data.spinFrames.length > 0;
+            return {
+              id: doc.id,
+              ...data,
+              ...(isVClass && !hasSpin ? { spinFrames: V_CLASS_360_FRAMES } : {}),
+            };
+          });
           setCars(loaded);
         }
       },
