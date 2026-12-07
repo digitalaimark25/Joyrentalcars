@@ -52,6 +52,8 @@ export interface AdminTranslations {
     title: string;
     subtitle: string;
     seedBtn: string;
+    seedDemo360Btn: string;
+    seedDemo360Success: string;
     addBtn: string;
     editModalTitle: string;
     addModalTitle: string;
@@ -186,6 +188,9 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       subtitle:
         "Upload a 360° walk-around video or batch photos to auto-generate a 60fps interactive showroom turntable.",
       seedBtn: "Seed 6 Sample Cars",
+      seedDemo360Btn: "Seed Demo 360° Car",
+      seedDemo360Success:
+        "Added Mercedes-Benz E 300 (2023) - Obsidian Black with 36 turntable frames! Open the Catalogue to test 60fps swipe rotation.",
       addBtn: "Add Vehicle",
       editModalTitle: "Edit Vehicle",
       addModalTitle: "Add New Vehicle",
@@ -322,6 +327,9 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       subtitle:
         "ارفع فيديو 360° حول السيارة أو مجموعة صور لإنشاء عرض تفاعلي سلس تلقائياً بسرعة 60 إطار/ثانية.",
       seedBtn: "إضافة 6 سيارات تجريبية",
+      seedDemo360Btn: "إضافة سيارة تجريبية 360°",
+      seedDemo360Success:
+        "تمت إضافة Mercedes-Benz E 300 (2023) - Obsidian Black مع 36 إطار 360°! افتح الأسطول لتجربة التدوير السلس.",
       addBtn: "إضافة سيارة",
       editModalTitle: "تعديل بيانات السيارة",
       addModalTitle: "إضافة سيارة جديدة",

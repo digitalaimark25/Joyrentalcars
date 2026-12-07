@@ -101,7 +101,9 @@ export function FleetTab({ t }: FleetTabProps) {
   );
   const [saving, setSaving] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [seedingDemo360, setSeedingDemo360] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isFirebaseConfigured || !db) {
@@ -404,6 +406,60 @@ export function FleetTab({ t }: FleetTabProps) {
     }
   };
 
+  const handleSeedDemo360Car = async () => {
+    if (!db) return;
+    setSeedingDemo360(true);
+    setFeedback(null);
+    setSuccessMsg(null);
+    try {
+      const spinFrames = Array.from({ length: 36 }, (_, idx) => {
+        const num = String(idx + 1).padStart(2, "0");
+        return `/images/demo-360/frame-${num}.webp`;
+      });
+
+      await addDoc(collection(db, "cars"), {
+        name: "Mercedes-Benz E 300 (2023) - Obsidian Black",
+        brand: "Mercedes-Benz",
+        category: "Luxury Sedan",
+        year: 2023,
+        passengers: 4,
+        luggage: 3,
+        transmission: "Automatic",
+        fuelType: "Hybrid",
+        hasAC: true,
+        hasWifi: true,
+        hasChauffeur: true,
+        features: [
+          "Nappa Leather Interior",
+          "Ambient Lighting",
+          "Burmester Sound",
+          "VIP Airport Meet & Greet",
+          "Tinted Privacy Glass",
+        ],
+        description:
+          "Refined executive comfort engineered for Cairo business transfers, diplomatic itineraries, and seamless airport arrivals.",
+        coverImage: spinFrames[0],
+        galleryImages: [spinFrames[0]],
+        spinFrames,
+        model3dUrl: "",
+        visible: true,
+        sortOrder: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      setSuccessMsg(t.fleet.seedDemo360Success);
+    } catch (err) {
+      setFeedback(
+        err instanceof Error
+          ? err.message
+          : "Failed to seed Demo 360° Car. Make sure the updated firestore.rules are published."
+      );
+    } finally {
+      setSeedingDemo360(false);
+    }
+  };
+
   if (!isFirebaseConfigured) {
     return (
       <div className="rounded-2xl border border-[#434343] bg-[#262623] p-8 text-center">
@@ -438,6 +494,20 @@ export function FleetTab({ t }: FleetTabProps) {
           <p className="text-xs text-[#B5B5B0]">{t.fleet.subtitle}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            id="seed-demo-360-car-btn"
+            type="button"
+            onClick={handleSeedDemo360Car}
+            disabled={seedingDemo360}
+            className="inline-flex items-center gap-2 rounded-full border border-[#FFBD00]/70 bg-[#262623] px-4 py-2 text-xs font-bold text-[#FFBD00] transition-colors hover:bg-[#FFBD00]/15 disabled:opacity-50 cursor-pointer"
+          >
+            {seedingDemo360 ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RotateCw className="h-3.5 w-3.5" />
+            )}
+            <span>{t.fleet.seedDemo360Btn}</span>
+          </button>
           {cars.length === 0 && (
             <button
               type="button"
@@ -463,6 +533,22 @@ export function FleetTab({ t }: FleetTabProps) {
           </button>
         </div>
       </div>
+
+      {successMsg && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/50 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-200">
+          <span className="inline-flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            <span>{successMsg}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setSuccessMsg(null)}
+            className="text-emerald-300 hover:text-white cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {feedback && (
         <div className="rounded-xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-xs text-red-200">
