@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { GalleryCategory, GalleryItem } from "@/lib/types";
 import { useI18n } from "@/lib/i18n/context";
+import { localizeGalleryItem } from "@/lib/i18n/contentTranslations";
 
 interface OverviewTabProps {
   galleryItems: GalleryItem[];
@@ -24,7 +25,7 @@ export function OverviewTab({
   galleryItems,
   onExploreCatalogue,
 }: OverviewTabProps) {
-  const { t, dir } = useI18n();
+  const { t, dir, lang } = useI18n();
   const [selectedCategory, setSelectedCategory] = useState<FilterOption>("All");
   const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
 
@@ -231,36 +232,39 @@ export function OverviewTab({
             </div>
           ) : (
             <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredGallery.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setLightboxItem(item)}
-                  className="group relative overflow-hidden rounded-2xl border border-[#434343]/80 bg-[#262623] text-start transition-all duration-300 hover:border-[#FFBD00]/70 cursor-pointer"
-                >
-                  <div className="aspect-[16/10] w-full overflow-hidden bg-[#141413]">
-                    <img
-                      src={item.imageUrl}
-                      alt={item.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  </div>
-                  <div className="p-5">
-                    <span className="inline-block rounded-md bg-[#1D1D1B] px-2.5 py-1 text-[11px] font-semibold tracking-wider text-[#FFBD00] uppercase ring-1 ring-[#434343]">
-                      {getCategoryLabel(item.category)}
-                    </span>
-                    <h3 className="mt-3 text-base font-bold text-white group-hover:text-[#FFBD00] transition-colors">
-                      {item.title}
-                    </h3>
-                    {item.caption && (
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#B5B5B0] sm:text-sm">
-                        {item.caption}
-                      </p>
-                    )}
-                  </div>
-                </button>
-              ))}
+              {filteredGallery.map((item) => {
+                const localized = localizeGalleryItem(item, lang);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setLightboxItem(item)}
+                    className="group relative overflow-hidden rounded-2xl border border-[#434343]/80 bg-[#262623] text-start transition-all duration-300 hover:border-[#FFBD00]/70 cursor-pointer"
+                  >
+                    <div className="aspect-[16/10] w-full overflow-hidden bg-[#141413]">
+                      <img
+                        src={item.imageUrl}
+                        alt={localized.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="p-5">
+                      <span className="inline-block rounded-md bg-[#1D1D1B] px-2.5 py-1 text-[11px] font-semibold tracking-wider text-[#FFBD00] uppercase ring-1 ring-[#434343]">
+                        {getCategoryLabel(item.category)}
+                      </span>
+                      <h3 className="mt-3 text-base font-bold text-white group-hover:text-[#FFBD00] transition-colors">
+                        {localized.title}
+                      </h3>
+                      {localized.caption && (
+                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#B5B5B0] sm:text-sm">
+                          {localized.caption}
+                        </p>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
 
@@ -289,46 +293,49 @@ export function OverviewTab({
       </section>
 
       {/* LIGHTBOX MODAL */}
-      {lightboxItem && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
-          onClick={() => setLightboxItem(null)}
-        >
+      {lightboxItem && (() => {
+        const localizedLightbox = localizeGalleryItem(lightboxItem, lang);
+        return (
           <div
-            className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-[#434343] bg-[#1D1D1B] shadow-2xl animate-fade-up"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+            onClick={() => setLightboxItem(null)}
           >
-            <button
-              type="button"
-              onClick={() => setLightboxItem(null)}
-              aria-label={t.vehicleDetail.close}
-              className="absolute end-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/75 text-white ring-1 ring-[#434343] transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
+            <div
+              className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-[#434343] bg-[#1D1D1B] shadow-2xl animate-fade-up"
+              onClick={(e) => e.stopPropagation()}
             >
-              <X className="h-5 w-5" />
-            </button>
-            <div className="aspect-[16/10] w-full bg-black">
-              <img
-                src={lightboxItem.imageUrl}
-                alt={lightboxItem.title}
-                className="h-full w-full object-contain"
-              />
-            </div>
-            <div className="p-5 sm:p-6">
-              <span className="inline-block rounded-md bg-[#262623] px-2.5 py-1 text-[11px] font-semibold tracking-wider text-[#FFBD00] uppercase">
-                {getCategoryLabel(lightboxItem.category)}
-              </span>
-              <h3 className="mt-2 text-lg font-bold text-white sm:text-xl">
-                {lightboxItem.title}
-              </h3>
-              {lightboxItem.caption && (
-                <p className="mt-1.5 text-sm leading-relaxed text-[#B5B5B0]">
-                  {lightboxItem.caption}
-                </p>
-              )}
+              <button
+                type="button"
+                onClick={() => setLightboxItem(null)}
+                aria-label={t.vehicleDetail.close}
+                className="absolute end-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/75 text-white ring-1 ring-[#434343] transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+              <div className="aspect-[16/10] w-full bg-black">
+                <img
+                  src={lightboxItem.imageUrl}
+                  alt={localizedLightbox.title}
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div className="p-5 sm:p-6">
+                <span className="inline-block rounded-md bg-[#262623] px-2.5 py-1 text-[11px] font-semibold tracking-wider text-[#FFBD00] uppercase">
+                  {getCategoryLabel(lightboxItem.category)}
+                </span>
+                <h3 className="mt-2 text-lg font-bold text-white sm:text-xl">
+                  {localizedLightbox.title}
+                </h3>
+                {localizedLightbox.caption && (
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#B5B5B0]">
+                    {localizedLightbox.caption}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

@@ -11,6 +11,10 @@ import {
   MoveHorizontal,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import {
+  getViewer3dLabel,
+  getViewerLoadingLabel,
+} from "@/lib/i18n/contentTranslations";
 
 interface Car360ViewerProps {
   carName: string;
@@ -27,7 +31,7 @@ export function Car360Viewer({
   spinFrames,
   model3dUrl,
 }: Car360ViewerProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const has3dModel = Boolean(model3dUrl && model3dUrl.trim().length > 0);
   const [modelViewerReady, setModelViewerReady] = useState(false);
 
@@ -339,7 +343,7 @@ export function Car360Viewer({
         <div className="flex items-center justify-between border-t border-[#434343]/70 bg-[#1D1D1B]/95 px-4 py-2.5 text-xs text-[#B5B5B0]">
           <span className="inline-flex items-center gap-2 font-medium text-[#FFBD00]">
             <Box className="h-3.5 w-3.5" />
-            <span>3D Interactive</span>
+            <span>{getViewer3dLabel(lang)}</span>
           </span>
           <span>{t.vehicleDetail.dragToRotate3D}</span>
         </div>
@@ -398,7 +402,7 @@ export function Car360Viewer({
             <div className="flex items-center gap-3 rounded-full border border-[#434343] bg-[#1D1D1B]/90 px-4 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md">
               <RotateCw className="h-3.5 w-3.5 animate-spin text-[#FFBD00]" />
               <span>
-                360° Loading {loadPercent}%
+                {getViewerLoadingLabel(lang)} {loadPercent}%
               </span>
               <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[#434343]">
                 <div

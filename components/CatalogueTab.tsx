@@ -4,6 +4,10 @@ import React, { useMemo, useState } from "react";
 import { Users, Briefcase, UserCheck, ChevronRight, RotateCw } from "lucide-react";
 import type { Car } from "@/lib/types";
 import { useI18n } from "@/lib/i18n/context";
+import {
+  localizeCarContent,
+  localizeCategory,
+} from "@/lib/i18n/contentTranslations";
 
 interface CatalogueTabProps {
   cars: Car[];
@@ -11,7 +15,7 @@ interface CatalogueTabProps {
 }
 
 export function CatalogueTab({ cars, onSelectCar }: CatalogueTabProps) {
-  const { t, dir } = useI18n();
+  const { t, dir, lang } = useI18n();
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
 
   const visibleCars = useMemo(
@@ -59,7 +63,9 @@ export function CatalogueTab({ cars, onSelectCar }: CatalogueTabProps) {
                     : "border border-[#434343] bg-[#262623] text-white/80 hover:border-[#FFBD00]/60 hover:text-white"
                 }`}
               >
-                {cat === "All" ? t.catalogue.filterAll : cat}
+                {cat === "All"
+                  ? t.catalogue.filterAll
+                  : localizeCategory(cat, lang)}
               </button>
             );
           })}
@@ -73,51 +79,53 @@ export function CatalogueTab({ cars, onSelectCar }: CatalogueTabProps) {
         </div>
       ) : (
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredCars.map((car) => (
-            <button
-              key={car.id}
-              id={`car-card-${car.id}`}
-              type="button"
-              onClick={() => onSelectCar(car)}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-[#434343]/80 bg-[#262623] text-start transition-all duration-300 hover:-translate-y-1 hover:border-[#FFBD00]/80 hover:shadow-2xl hover:shadow-black/50 cursor-pointer"
-            >
-              {/* Vehicle Photo */}
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#141413]">
-                <img
-                  src={car.coverImage}
-                  alt={car.name}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#262623]/80 via-transparent to-transparent" />
+          {filteredCars.map((car) => {
+            const localized = localizeCarContent(car, lang);
+            return (
+              <button
+                key={car.id}
+                id={`car-card-${car.id}`}
+                type="button"
+                onClick={() => onSelectCar(car)}
+                className="group flex flex-col overflow-hidden rounded-2xl border border-[#434343]/80 bg-[#262623] text-start transition-all duration-300 hover:-translate-y-1 hover:border-[#FFBD00]/80 hover:shadow-2xl hover:shadow-black/50 cursor-pointer"
+              >
+                {/* Vehicle Photo */}
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#141413]">
+                  <img
+                    src={car.coverImage}
+                    alt={car.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#262623]/80 via-transparent to-transparent" />
 
-                {/* Category Badge */}
-                <span className="absolute start-3.5 top-3.5 rounded-full bg-black/75 px-3 py-1 text-[11px] font-semibold tracking-wider text-[#FFBD00] uppercase ring-1 ring-[#434343] backdrop-blur-sm">
-                  {car.category}
-                </span>
+                  {/* Category Badge */}
+                  <span className="absolute start-3.5 top-3.5 rounded-full bg-black/75 px-3 py-1 text-[11px] font-semibold tracking-wider text-[#FFBD00] uppercase ring-1 ring-[#434343] backdrop-blur-sm">
+                    {localized.category}
+                  </span>
 
-                {/* 360 / 3D Badge */}
-                <span className="absolute end-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-white/90 ring-1 ring-[#434343] backdrop-blur-sm">
-                  <RotateCw className="h-3 w-3 text-[#FFBD00]" />
-                  <span>{car.model3dUrl ? "3D" : "360°"}</span>
-                </span>
-              </div>
+                  {/* 360 / 3D Badge */}
+                  <span className="absolute end-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-white/90 ring-1 ring-[#434343] backdrop-blur-sm">
+                    <RotateCw className="h-3 w-3 text-[#FFBD00]" />
+                    <span>{car.model3dUrl ? "3D" : "360°"}</span>
+                  </span>
+                </div>
 
-              {/* Card Body */}
-              <div className="flex flex-1 flex-col justify-between p-5">
-                <div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h2 className="text-lg font-bold text-white transition-colors group-hover:text-[#FFBD00]">
-                      {car.name}
-                    </h2>
-                    <span className="shrink-0 text-xs font-semibold text-[#B5B5B0]">
-                      {car.year}
-                    </span>
-                  </div>
+                {/* Card Body */}
+                <div className="flex flex-1 flex-col justify-between p-5">
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h2 className="text-lg font-bold text-white transition-colors group-hover:text-[#FFBD00]">
+                        {car.name}
+                      </h2>
+                      <span className="shrink-0 text-xs font-semibold text-[#B5B5B0]">
+                        {car.year}
+                      </span>
+                    </div>
 
-                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#B5B5B0]">
-                    {car.description}
-                  </p>
+                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#B5B5B0]">
+                      {localized.description}
+                    </p>
 
                   {/* Key Spec Chips (No Prices!) */}
                   <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#D4D4CF]">
@@ -153,7 +161,8 @@ export function CatalogueTab({ cars, onSelectCar }: CatalogueTabProps) {
                 </div>
               </div>
             </button>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>

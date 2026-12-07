@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { Car } from "@/lib/types";
 import { useI18n } from "@/lib/i18n/context";
+import { localizeCarContent } from "@/lib/i18n/contentTranslations";
 import { Car360Viewer } from "./Car360Viewer";
 
 interface VehicleDetailModalProps {
@@ -28,7 +29,8 @@ export function VehicleDetailModal({
   onClose,
   onReserve,
 }: VehicleDetailModalProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const localized = localizeCarContent(car, lang);
 
   const transmissionLabel =
     car.transmission === "Automatic"
@@ -103,7 +105,7 @@ export function VehicleDetailModal({
         <div className="flex items-center justify-between border-b border-[#434343]/80 bg-[#1D1D1B] px-5 py-4 sm:px-6">
           <div className="min-w-0">
             <p className="text-[11px] font-bold tracking-[0.2em] text-[#FFBD00] uppercase">
-              {car.category} • {car.year}
+              {localized.category} • {car.year}
             </p>
             <h2 className="truncate text-lg font-extrabold text-white sm:text-2xl">
               {car.name}
@@ -132,9 +134,9 @@ export function VehicleDetailModal({
           />
 
           {/* Description */}
-          {car.description && (
+          {localized.description && (
             <p className="text-sm leading-relaxed text-[#D4D4CF] sm:text-base">
-              {car.description}
+              {localized.description}
             </p>
           )}
 
@@ -167,13 +169,13 @@ export function VehicleDetailModal({
           </div>
 
           {/* Key Features */}
-          {car.features && car.features.length > 0 && (
+          {localized.features.length > 0 && (
             <div>
               <h3 className="mb-3 text-xs font-bold tracking-[0.2em] text-[#FFBD00] uppercase">
                 {t.vehicleDetail.featuresTitle}
               </h3>
               <div className="flex flex-wrap gap-2">
-                {car.features.map((feat) => (
+                {localized.features.map((feat) => (
                   <span
                     key={feat}
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#434343] bg-[#262623] px-3.5 py-1.5 text-xs font-medium text-white"

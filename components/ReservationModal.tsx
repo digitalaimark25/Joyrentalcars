@@ -6,6 +6,7 @@ import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import type { Car } from "@/lib/types";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
 import { useI18n } from "@/lib/i18n/context";
+import { localizeCategory } from "@/lib/i18n/contentTranslations";
 import { DateRangePicker } from "./DateRangePicker";
 
 interface ReservationModalProps {
@@ -217,7 +218,7 @@ export function ReservationModal({ car, onClose }: ReservationModalProps) {
                   {car.name}
                 </p>
                 <p className="text-xs text-[#B5B5B0]">
-                  {car.category} • {car.year}
+                  {localizeCategory(car.category, lang)} • {car.year}
                 </p>
               </div>
             </div>
