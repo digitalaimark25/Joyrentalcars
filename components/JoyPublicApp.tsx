@@ -97,9 +97,9 @@ export function JoyPublicApp() {
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 text-center sm:flex-row sm:px-6 sm:text-start lg:px-8">
           <div className="flex items-center gap-3">
             <img
-              src="/images/logo.jpg"
+              src="/images/logo.png"
               alt="JOY Car Rental"
-              className="h-9 w-auto rounded bg-black p-0.5 ring-1 ring-[#434343]"
+              className="h-10 w-auto object-contain"
             />
             <div>
               <p className="text-xs font-bold tracking-[0.18em] text-[#FFBD00] uppercase">

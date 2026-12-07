@@ -86,11 +86,11 @@ export function OverviewTab({
 
         <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8 lg:py-32">
           <div className="max-w-2xl">
-            <div className="mb-6 inline-block overflow-hidden rounded-xl bg-black/90 p-2.5 ring-1 ring-[#434343]">
+            <div className="mb-6 inline-block">
               <img
-                src="/images/logo.jpg"
+                src="/images/logo.png"
                 alt="JOY Car Rental"
-                className="h-14 w-auto object-contain sm:h-16"
+                className="h-16 w-auto object-contain drop-shadow-[0_4px_18px_rgba(0,0,0,0.65)] sm:h-20"
               />
             </div>
 

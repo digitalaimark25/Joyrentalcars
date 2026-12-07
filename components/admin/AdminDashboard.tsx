@@ -90,11 +90,11 @@ export function AdminDashboard() {
       >
         <div className="w-full max-w-md rounded-3xl border border-[#434343] bg-[#262623] p-7 shadow-2xl sm:p-8 animate-fade-up">
           <div className="mb-6 flex flex-col items-center text-center">
-            <div className="mb-4 overflow-hidden rounded-xl bg-black p-2 ring-1 ring-[#434343]">
+            <div className="mb-4">
               <img
-                src="/images/logo.jpg"
+                src="/images/logo.png"
                 alt="JOY Car Rental"
-                className="h-12 w-auto object-contain"
+                className="h-14 w-auto object-contain"
               />
             </div>
             <div className="mb-2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#1D1D1B] text-[#FFBD00] ring-1 ring-[#434343]">
@@ -184,14 +184,11 @@ export function AdminDashboard() {
       <header className="sticky top-0 z-30 border-b border-[#434343] bg-[#1D1D1B]/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="overflow-hidden rounded-lg bg-black p-1 ring-1 ring-[#434343]"
-            >
+            <Link href="/" className="flex items-center">
               <img
-                src="/images/logo.jpg"
+                src="/images/logo.png"
                 alt="JOY Car Rental"
-                className="h-8 w-auto object-contain"
+                className="h-9 w-auto object-contain"
               />
             </Link>
             <div>

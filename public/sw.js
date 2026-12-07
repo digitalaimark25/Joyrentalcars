@@ -1,5 +1,5 @@
-const CACHE_NAME = "joy-car-rental-v1";
-const PRECACHE_URLS = ["/", "/manifest.json", "/images/logo.jpg", "/icons/icon-192x192.png"];
+const CACHE_NAME = "joy-car-rental-v2";
+const PRECACHE_URLS = ["/", "/manifest.json", "/images/logo.png", "/icons/icon-192x192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

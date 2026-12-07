@@ -70,11 +70,11 @@ export function Header({ activeTab, onTabChange }: HeaderProps) {
           className="group flex items-center gap-3 rounded-lg py-1 focus:outline-none select-none cursor-pointer"
           aria-label="JOY Car Rental"
         >
-          <div className="relative h-10 w-20 overflow-hidden rounded-md bg-black ring-1 ring-[#434343]/80 transition-transform duration-200 group-active:scale-95 sm:h-12 sm:w-24">
+          <div className="relative h-10 w-20 transition-transform duration-200 group-active:scale-95 sm:h-12 sm:w-24">
             <img
-              src="/images/logo.jpg"
+              src="/images/logo.png"
               alt="JOY Car Rental Logo"
-              className="h-full w-full object-contain p-0.5"
+              className="h-full w-full object-contain"
               draggable={false}
             />
           </div>
