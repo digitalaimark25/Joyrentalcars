@@ -1,13 +1,22 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { RotateCw, Play, Pause, ChevronLeft, ChevronRight, Box } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  RotateCw,
+  Play,
+  Pause,
+  ChevronLeft,
+  ChevronRight,
+  Box,
+  MoveHorizontal,
+} from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 
 interface Car360ViewerProps {
   carName: string;
   coverImage: string;
   galleryImages: string[];
+  spinFrames?: string[];
   model3dUrl?: string;
 }
 
@@ -15,25 +24,48 @@ export function Car360Viewer({
   carName,
   coverImage,
   galleryImages,
+  spinFrames,
   model3dUrl,
 }: Car360ViewerProps) {
   const { t } = useI18n();
   const has3dModel = Boolean(model3dUrl && model3dUrl.trim().length > 0);
   const [modelViewerReady, setModelViewerReady] = useState(false);
 
-  // Deduplicated image list for 360° drag-to-spin fallback
-  const frames = React.useMemo(() => {
+  // Prefer dedicated ordered 360° spinFrames; fall back to coverImage + galleryImages
+  const frames = useMemo(() => {
+    if (spinFrames && spinFrames.length > 0) {
+      return spinFrames.filter(Boolean);
+    }
     const list = [coverImage, ...(galleryImages || [])].filter(Boolean);
     return Array.from(new Set(list));
-  }, [coverImage, galleryImages]);
+  }, [spinFrames, coverImage, galleryImages]);
+
+  const frameCount = frames.length;
+
+  // Preloaded HTMLImageElements in memory for zero-flicker 60fps canvas rendering
+  const imagesRef = useRef<(HTMLImageElement | null)[]>([]);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  // Continuous floating-point frame index + momentum physics state
+  const frameFloatRef = useRef<number>(0);
+  const velocityRef = useRef<number>(0);
+  const isDraggingRef = useRef<boolean>(false);
+  const lastPointerXRef = useRef<number>(0);
+  const lastMoveTimeRef = useRef<number>(0);
+  const autoSpinRef = useRef<boolean>(false);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [autoSpin, setAutoSpin] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const dragStartXRef = useRef<number | null>(null);
-  const dragAccumRef = useRef<number>(0);
+  const [loadedCount, setLoadedCount] = useState(0);
+  const [allPreloaded, setAllPreloaded] = useState(frameCount <= 1);
 
-  // Dynamically load @google/model-viewer only on client when a .glb URL exists
+  useEffect(() => {
+    autoSpinRef.current = autoSpin;
+  }, [autoSpin]);
+
+  // Dynamically load @google/model-viewer only when a .glb URL is present
   useEffect(() => {
     if (!has3dModel) return;
     let mounted = true;
@@ -49,42 +81,214 @@ export function Car360Viewer({
     };
   }, [has3dModel]);
 
-  // Auto-spin timer for 360° image gallery mode
-  useEffect(() => {
-    if (has3dModel || !autoSpin || frames.length <= 1) return;
-    const interval = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % frames.length);
-    }, 1400);
-    return () => window.clearInterval(interval);
-  }, [has3dModel, autoSpin, frames.length]);
+  // Draw a specific frame onto the HiDPI canvas with crisp object-cover framing
+  const drawFrame = useCallback(
+    (index: number) => {
+      const canvas = canvasRef.current;
+      const container = containerRef.current;
+      if (!canvas || !container) return;
 
+      const rect = container.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      const ctx = canvas.getContext("2d", { alpha: false });
+      if (!ctx) return;
+
+      const safeIdx = ((index % frameCount) + frameCount) % frameCount;
+      const img = imagesRef.current[safeIdx] || imagesRef.current[0];
+
+      ctx.fillStyle = "#1D1D1B";
+      ctx.fillRect(0, 0, targetW, targetH);
+
+      if (!img || !img.complete || img.naturalWidth === 0) return;
+
+      // Compute object-cover crop
+      const imgRatio = img.naturalWidth / img.naturalHeight;
+      const canvasRatio = targetW / targetH;
+      let sx = 0;
+      let sy = 0;
+      let sw = img.naturalWidth;
+      let sh = img.naturalHeight;
+
+      if (imgRatio > canvasRatio) {
+        sw = img.naturalHeight * canvasRatio;
+        sx = (img.naturalWidth - sw) / 2;
+      } else {
+        sh = img.naturalWidth / canvasRatio;
+        sy = (img.naturalHeight - sh) / 2;
+      }
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+    },
+    [frameCount]
+  );
+
+  // Preload & pre-decode all spinFrames into memory immediately on open
+  useEffect(() => {
+    if (has3dModel || frameCount === 0) return;
+
+    let cancelled = false;
+    imagesRef.current = new Array(frameCount).fill(null);
+    frameFloatRef.current = 0;
+    velocityRef.current = 0;
+    setActiveIndex(0);
+    setLoadedCount(0);
+    setAllPreloaded(frameCount <= 1);
+
+    let done = 0;
+
+    frames.forEach((src, idx) => {
+      const img = new Image();
+      img.decoding = "async";
+
+      const markReady = () => {
+        if (cancelled) return;
+        imagesRef.current[idx] = img;
+        done += 1;
+        setLoadedCount(done);
+
+        // Draw frame 0 immediately once ready so there's zero blank screen
+        if (idx === 0) {
+          drawFrame(0);
+        }
+        if (done >= frameCount) {
+          setAllPreloaded(true);
+          drawFrame(Math.round(frameFloatRef.current));
+        }
+      };
+
+      img.onload = () => {
+        if (typeof img.decode === "function") {
+          img.decode().then(markReady).catch(markReady);
+        } else {
+          markReady();
+        }
+      };
+
+      img.onerror = () => {
+        if (cancelled) return;
+        done += 1;
+        setLoadedCount(done);
+        if (done >= frameCount) setAllPreloaded(true);
+      };
+
+      img.src = src;
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [has3dModel, frames, frameCount, drawFrame]);
+
+  // Keep canvas crisp on resize
+  useEffect(() => {
+    if (has3dModel || !containerRef.current) return;
+    const observer = new ResizeObserver(() => {
+      drawFrame(Math.round(frameFloatRef.current));
+    });
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, [has3dModel, drawFrame]);
+
+  // 60fps requestAnimationFrame loop for momentum/inertia & smooth auto-spin
+  useEffect(() => {
+    if (has3dModel || frameCount <= 1) return;
+
+    let rafId = 0;
+    let lastRenderedIdx = -1;
+
+    const tick = () => {
+      if (!isDraggingRef.current) {
+        if (Math.abs(velocityRef.current) > 0.004) {
+          frameFloatRef.current =
+            (frameFloatRef.current + velocityRef.current + frameCount * 100) %
+            frameCount;
+          velocityRef.current *= 0.92; // Smooth showroom turntable friction
+        } else {
+          velocityRef.current = 0;
+          if (autoSpinRef.current) {
+            // Smooth ~6 seconds per full 360° rotation at 60fps
+            const stepPerFrame = frameCount >= 18 ? 0.1 : 0.015;
+            frameFloatRef.current =
+              (frameFloatRef.current + stepPerFrame) % frameCount;
+          }
+        }
+      }
+
+      const nextIdx =
+        ((Math.round(frameFloatRef.current) % frameCount) + frameCount) %
+        frameCount;
+
+      if (nextIdx !== lastRenderedIdx) {
+        lastRenderedIdx = nextIdx;
+        drawFrame(nextIdx);
+        setActiveIndex(nextIdx);
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [has3dModel, frameCount, drawFrame]);
+
+  // Pointer drag handlers with velocity tracking for natural flick momentum
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (frames.length <= 1) return;
+    if (frameCount <= 1) return;
     setAutoSpin(false);
+    isDraggingRef.current = true;
     setIsDragging(true);
-    dragStartXRef.current = e.clientX;
-    dragAccumRef.current = 0;
+    velocityRef.current = 0;
+    lastPointerXRef.current = e.clientX;
+    lastMoveTimeRef.current = performance.now();
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging || dragStartXRef.current === null || frames.length <= 1) return;
-    const delta = e.clientX - dragStartXRef.current;
-    dragStartXRef.current = e.clientX;
-    dragAccumRef.current += delta;
+    if (!isDraggingRef.current || frameCount <= 1) return;
 
-    const threshold = 42;
-    if (Math.abs(dragAccumRef.current) >= threshold) {
-      const steps = Math.trunc(dragAccumRef.current / threshold);
-      dragAccumRef.current -= steps * threshold;
-      setActiveIndex((prev) => (prev - steps + frames.length * 10) % frames.length);
-    }
+    const now = performance.now();
+    const dx = e.clientX - lastPointerXRef.current;
+    const dt = Math.max(8, now - lastMoveTimeRef.current);
+    lastPointerXRef.current = e.clientX;
+    lastMoveTimeRef.current = now;
+
+    // Sensitivity scales smoothly with container width & frame count (1 full drag ≈ 360°)
+    const width = containerRef.current?.clientWidth || 640;
+    const framesPerPx = (frameCount * 1.15) / Math.max(280, width);
+    const deltaFrames = -dx * framesPerPx;
+
+    frameFloatRef.current =
+      (frameFloatRef.current + deltaFrames + frameCount * 100) % frameCount;
+
+    // Track instantaneous velocity normalized to a 16.67ms (60fps) frame
+    const instantVel = (deltaFrames / dt) * 16.67;
+    velocityRef.current = velocityRef.current * 0.4 + instantVel * 0.6;
+
+    const nextIdx =
+      ((Math.round(frameFloatRef.current) % frameCount) + frameCount) %
+      frameCount;
+    drawFrame(nextIdx);
+    setActiveIndex(nextIdx);
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
+    if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
     setIsDragging(false);
-    dragStartXRef.current = null;
+    // Clamp max flick velocity for graceful luxury turntable spin
+    velocityRef.current = Math.max(-2.2, Math.min(2.2, velocityRef.current));
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
@@ -92,10 +296,20 @@ export function Car360Viewer({
     }
   };
 
+  const stepFrame = (delta: number) => {
+    setAutoSpin(false);
+    velocityRef.current = 0;
+    frameFloatRef.current =
+      (Math.round(frameFloatRef.current) + delta + frameCount * 10) % frameCount;
+    const nextIdx = Math.round(frameFloatRef.current) % frameCount;
+    drawFrame(nextIdx);
+    setActiveIndex(nextIdx);
+  };
+
   // Mode 1: Interactive 3D .glb viewer via @google/model-viewer
   if (has3dModel && model3dUrl) {
     return (
-      <div className="relative overflow-hidden rounded-2xl border border-[#434343] bg-[#141413]">
+      <div className="relative overflow-hidden rounded-2xl border border-[#434343] bg-[#1D1D1B]">
         <div className="aspect-[16/10] w-full sm:aspect-[16/9]">
           {modelViewerReady ? (
             React.createElement("model-viewer", {
@@ -133,21 +347,29 @@ export function Car360Viewer({
     );
   }
 
-  // Mode 2: Interactive 360° Drag-to-Spin Photo Viewer
-  const currentImage = frames[activeIndex] || coverImage;
+  // Mode 2: Ultra-Smooth 60fps Canvas 360° Turntable Viewer
   const angleDegrees =
-    frames.length > 1 ? Math.round((activeIndex / frames.length) * 360) : 0;
+    frameCount > 1 ? Math.round((activeIndex / frameCount) * 360) : 0;
+  const loadPercent =
+    frameCount > 0 ? Math.min(100, Math.round((loadedCount / frameCount) * 100)) : 100;
+
+  // SVG circular drag ring geometry
+  const ringRadius = 14;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset =
+    ringCircumference - (angleDegrees / 360) * ringCircumference;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#434343] bg-[#141413]">
-      {/* Drag Canvas */}
+    <div className="overflow-hidden rounded-2xl border border-[#434343] bg-[#1D1D1B]">
+      {/* 60fps Drag Turntable Stage */}
       <div
+        ref={containerRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className={`relative aspect-[16/10] w-full select-none overflow-hidden sm:aspect-[16/9] ${
-          frames.length > 1
+        className={`relative aspect-[16/10] w-full select-none overflow-hidden bg-[#1D1D1B] sm:aspect-[16/9] ${
+          frameCount > 1
             ? isDragging
               ? "cursor-grabbing"
               : "cursor-grab"
@@ -155,34 +377,90 @@ export function Car360Viewer({
         }`}
         style={{ touchAction: "pan-y" }}
       >
+        {/* Immediate fallback cover image underneath until canvas paints frame 0 */}
         <img
-          src={currentImage}
-          alt={`${carName} — view ${activeIndex + 1}`}
+          src={coverImage || frames[0]}
+          alt={carName}
           draggable={false}
-          className="h-full w-full object-cover transition-opacity duration-200"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
         />
 
-        {/* 360° Indicator Badge */}
-        <div className="pointer-events-none absolute start-3 top-3 flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1 text-[11px] font-semibold text-[#FFBD00] ring-1 ring-[#434343] backdrop-blur-sm">
-          <RotateCw className={`h-3.5 w-3.5 ${autoSpin ? "animate-spin" : ""}`} />
-          <span>360°</span>
-          {frames.length > 1 && (
-            <span className="text-white/75">• {angleDegrees}°</span>
-          )}
+        {/* HiDPI 60fps Canvas Layer */}
+        <canvas
+          ref={canvasRef}
+          aria-label={`${carName} interactive 360 degree view`}
+          className="relative z-[1] block h-full w-full"
+        />
+
+        {/* Subtle Preloading Pill Overlay while frames decode into RAM */}
+        {!allPreloaded && frameCount > 1 && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center px-4">
+            <div className="flex items-center gap-3 rounded-full border border-[#434343] bg-[#1D1D1B]/90 px-4 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md">
+              <RotateCw className="h-3.5 w-3.5 animate-spin text-[#FFBD00]" />
+              <span>
+                360° Loading {loadPercent}%
+              </span>
+              <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[#434343]">
+                <div
+                  className="h-full rounded-full bg-[#FFBD00] transition-all duration-150"
+                  style={{ width: `${loadPercent}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* #FFBD00 360° Circular Drag Ring Indicator */}
+        <div className="pointer-events-none absolute start-3.5 top-3.5 z-10 flex items-center gap-2 rounded-full border border-[#434343]/90 bg-[#1D1D1B]/85 pe-3 ps-1.5 py-1 backdrop-blur-md">
+          <div className="relative flex h-8 w-8 items-center justify-center">
+            <svg className="h-8 w-8 -rotate-90" viewBox="0 0 36 36">
+              <circle
+                cx="18"
+                cy="18"
+                r={ringRadius}
+                fill="none"
+                stroke="#434343"
+                strokeWidth="2.5"
+              />
+              <circle
+                cx="18"
+                cy="18"
+                r={ringRadius}
+                fill="none"
+                stroke="#FFBD00"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+              />
+            </svg>
+            <span className="absolute text-[9px] font-extrabold text-[#FFBD00]">
+              360°
+            </span>
+          </div>
+          <div className="flex flex-col leading-tight">
+            <span className="text-[11px] font-bold text-white">
+              {angleDegrees}°
+            </span>
+            {frameCount > 1 && (
+              <span className="text-[9px] font-medium text-[#B5B5B0]">
+                {activeIndex + 1}/{frameCount}
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Left / Right Step Buttons */}
-        {frames.length > 1 && (
+        {frameCount > 1 && (
           <>
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setAutoSpin(false);
-                setActiveIndex((prev) => (prev - 1 + frames.length) % frames.length);
+                stepFrame(-1);
               }}
               aria-label="Previous angle"
-              className="absolute start-3 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-[#434343] transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
+              className="absolute start-3 top-1/2 z-10 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-[#1D1D1B]/75 text-white ring-1 ring-[#434343] backdrop-blur-sm transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -190,11 +468,10 @@ export function Car360Viewer({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setAutoSpin(false);
-                setActiveIndex((prev) => (prev + 1) % frames.length);
+                stepFrame(1);
               }}
               aria-label="Next angle"
-              className="absolute end-3 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-[#434343] transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
+              className="absolute end-3 top-1/2 z-10 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-[#1D1D1B]/75 text-white ring-1 ring-[#434343] backdrop-blur-sm transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -202,57 +479,85 @@ export function Car360Viewer({
         )}
       </div>
 
-      {/* Controls & Hint Bar */}
+      {/* Showroom Controls & Drag Hint Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#434343]/70 bg-[#1D1D1B] px-4 py-2.5">
-        <p className="text-xs text-[#B5B5B0]">{t.vehicleDetail.dragToSpin360}</p>
+        <p className="inline-flex items-center gap-2 text-xs text-[#B5B5B0]">
+          <MoveHorizontal className="h-3.5 w-3.5 text-[#FFBD00]" />
+          <span>{t.vehicleDetail.dragToSpin360}</span>
+        </p>
 
-        {frames.length > 1 && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setAutoSpin((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                autoSpin
-                  ? "bg-[#FFBD00] text-[#1D1D1B]"
-                  : "border border-[#434343] bg-[#262623] text-white hover:border-[#FFBD00]"
-              }`}
-            >
-              {autoSpin ? (
-                <Pause className="h-3 w-3" />
-              ) : (
-                <Play className="h-3 w-3" />
-              )}
-              <span>{t.vehicleDetail.autoSpin}</span>
-            </button>
-          </div>
+        {frameCount > 1 && (
+          <button
+            type="button"
+            onClick={() => {
+              velocityRef.current = 0;
+              setAutoSpin((prev) => !prev);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+              autoSpin
+                ? "bg-[#FFBD00] text-[#1D1D1B]"
+                : "border border-[#434343] bg-[#262623] text-white hover:border-[#FFBD00]"
+            }`}
+          >
+            {autoSpin ? (
+              <Pause className="h-3 w-3" />
+            ) : (
+              <Play className="h-3 w-3" />
+            )}
+            <span>{t.vehicleDetail.autoSpin}</span>
+          </button>
         )}
       </div>
 
-      {/* Thumbnail Strip */}
-      {frames.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto border-t border-[#434343]/50 bg-[#181816] p-2.5">
-          {frames.map((img, idx) => (
-            <button
-              key={`${img}-${idx}`}
-              type="button"
-              onClick={() => {
-                setAutoSpin(false);
-                setActiveIndex(idx);
-              }}
-              className={`relative h-12 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition-all cursor-pointer ${
-                idx === activeIndex
-                  ? "border-[#FFBD00] opacity-100"
-                  : "border-transparent opacity-60 hover:opacity-90"
-              }`}
-            >
-              <img
-                src={img}
-                alt={`${carName} thumbnail ${idx + 1}`}
-                className="h-full w-full object-cover"
-              />
-            </button>
-          ))}
+      {/* Angle Scrubber (for 36-frame spins) OR Thumbnail Strip (for <= 12 photos) */}
+      {frameCount > 12 ? (
+        <div className="border-t border-[#434343]/50 bg-[#181816] px-4 py-2.5">
+          <input
+            type="range"
+            aria-label="Rotate vehicle 360 degrees"
+            min={0}
+            max={frameCount - 1}
+            value={activeIndex}
+            onChange={(e) => {
+              const idx = Number(e.target.value);
+              setAutoSpin(false);
+              velocityRef.current = 0;
+              frameFloatRef.current = idx;
+              drawFrame(idx);
+              setActiveIndex(idx);
+            }}
+            className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-[#434343] accent-[#FFBD00]"
+          />
         </div>
+      ) : (
+        frameCount > 1 && (
+          <div className="flex gap-2 overflow-x-auto border-t border-[#434343]/50 bg-[#181816] p-2.5">
+            {frames.map((img, idx) => (
+              <button
+                key={`${img}-${idx}`}
+                type="button"
+                onClick={() => {
+                  setAutoSpin(false);
+                  velocityRef.current = 0;
+                  frameFloatRef.current = idx;
+                  drawFrame(idx);
+                  setActiveIndex(idx);
+                }}
+                className={`relative h-12 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition-all cursor-pointer ${
+                  idx === activeIndex
+                    ? "border-[#FFBD00] opacity-100"
+                    : "border-transparent opacity-60 hover:opacity-90"
+                }`}
+              >
+                <img
+                  src={img}
+                  alt={`${carName} angle ${idx + 1}`}
+                  className="h-full w-full object-cover"
+                />
+              </button>
+            ))}
+          </div>
+        )
       )}
     </div>
   );

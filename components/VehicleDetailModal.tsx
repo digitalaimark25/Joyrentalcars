@@ -127,6 +127,7 @@ export function VehicleDetailModal({
             carName={car.name}
             coverImage={car.coverImage}
             galleryImages={car.galleryImages}
+            spinFrames={car.spinFrames}
             model3dUrl={car.model3dUrl}
           />
 

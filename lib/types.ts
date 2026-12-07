@@ -20,6 +20,7 @@ export interface Car {
   description: string;
   coverImage: string;
   galleryImages: string[];
+  spinFrames?: string[];
   model3dUrl: string;
   visible: boolean;
   sortOrder?: number;

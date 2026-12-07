@@ -23,11 +23,21 @@ import {
   Box,
   Sparkles,
   X,
+  Video,
+  Images,
+  RotateCw,
+  CheckCircle2,
 } from "lucide-react";
 import type { Car, FuelType, TransmissionType } from "@/lib/types";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
 import { SEED_CARS } from "@/lib/seed-data";
 import { uploadToVercelBlob } from "./uploadHelper";
+import {
+  compressPhotoBatchToWebp,
+  extractFramesFromVideo,
+  uploadSpinFramesInBatches,
+  type SpinProcessProgress,
+} from "./videoFrameExtractor";
 
 interface CarFormState {
   name: string;
@@ -45,6 +55,7 @@ interface CarFormState {
   description: string;
   coverImage: string;
   galleryImages: string[];
+  spinFrames: string[];
   model3dUrl: string;
   visible: boolean;
   sortOrder: number;
@@ -66,6 +77,7 @@ const EMPTY_FORM: CarFormState = {
   description: "",
   coverImage: "",
   galleryImages: [],
+  spinFrames: [],
   model3dUrl: "",
   visible: true,
   sortOrder: 10,
@@ -79,6 +91,9 @@ export function FleetTab() {
   const [form, setForm] = useState<CarFormState>(EMPTY_FORM);
 
   const [uploadingField, setUploadingField] = useState<string | null>(null);
+  const [spinProgress, setSpinProgress] = useState<SpinProcessProgress | null>(
+    null
+  );
   const [saving, setSaving] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -115,6 +130,7 @@ export function FleetTab() {
     setForm({ ...EMPTY_FORM, sortOrder: cars.length + 1 });
     setShowForm(true);
     setFeedback(null);
+    setSpinProgress(null);
   };
 
   const openEditForm = (car: Car) => {
@@ -135,12 +151,117 @@ export function FleetTab() {
       description: car.description || "",
       coverImage: car.coverImage || "",
       galleryImages: car.galleryImages || [],
+      spinFrames: car.spinFrames || [],
       model3dUrl: car.model3dUrl || "",
       visible: car.visible !== false,
       sortOrder: car.sortOrder ?? 10,
     });
     setShowForm(true);
     setFeedback(null);
+    setSpinProgress(null);
+  };
+
+  // Automatic Walk-Around Video -> 36 WebP Frames -> Parallel Vercel Blob Upload
+  const handleWalkAroundVideo = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingField("spin-video");
+    setFeedback(null);
+    setSpinProgress({ stage: "extracting", current: 0, total: 36 });
+
+    try {
+      const frameFiles = await extractFramesFromVideo(
+        file,
+        (prog) => setSpinProgress(prog),
+        36,
+        1080,
+        0.82
+      );
+
+      setSpinProgress({
+        stage: "uploading",
+        current: 0,
+        total: frameFiles.length,
+      });
+
+      const uploadedUrls = await uploadSpinFramesInBatches(
+        frameFiles,
+        (prog) => setSpinProgress(prog),
+        4
+      );
+
+      setForm((prev) => ({
+        ...prev,
+        spinFrames: uploadedUrls,
+        coverImage: uploadedUrls[0] || prev.coverImage,
+      }));
+    } catch (err) {
+      setFeedback(
+        err instanceof Error
+          ? err.message
+          : "Failed to process 360° walk-around video."
+      );
+    } finally {
+      setUploadingField(null);
+      setSpinProgress(null);
+      e.target.value = "";
+    }
+  };
+
+  // Batch 360° Photos -> Natural Filename Sort -> WebP Compression -> Parallel Upload
+  const handleBatchSpinPhotos = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const rawFiles = Array.from(e.target.files || []).slice(0, 72);
+    if (rawFiles.length === 0) return;
+
+    setUploadingField("spin-photos");
+    setFeedback(null);
+    setSpinProgress({
+      stage: "compressing",
+      current: 0,
+      total: rawFiles.length,
+    });
+
+    try {
+      const compressedFiles = await compressPhotoBatchToWebp(
+        rawFiles,
+        (prog) => setSpinProgress(prog),
+        1080,
+        0.82
+      );
+
+      setSpinProgress({
+        stage: "uploading",
+        current: 0,
+        total: compressedFiles.length,
+      });
+
+      const uploadedUrls = await uploadSpinFramesInBatches(
+        compressedFiles,
+        (prog) => setSpinProgress(prog),
+        4
+      );
+
+      setForm((prev) => ({
+        ...prev,
+        spinFrames: uploadedUrls,
+        coverImage: prev.coverImage || uploadedUrls[0] || "",
+      }));
+    } catch (err) {
+      setFeedback(
+        err instanceof Error
+          ? err.message
+          : "Failed to process batch 360° photos."
+      );
+    } finally {
+      setUploadingField(null);
+      setSpinProgress(null);
+      e.target.value = "";
+    }
   };
 
   const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -159,29 +280,6 @@ export function FleetTab() {
     }
   };
 
-  const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-    setUploadingField("gallery");
-    setFeedback(null);
-    try {
-      const uploadedUrls: string[] = [];
-      for (const file of files) {
-        const url = await uploadToVercelBlob(file, "cars");
-        uploadedUrls.push(url);
-      }
-      setForm((prev) => ({
-        ...prev,
-        galleryImages: [...prev.galleryImages, ...uploadedUrls].slice(0, 24),
-      }));
-    } catch (err) {
-      setFeedback(err instanceof Error ? err.message : "Gallery upload failed.");
-    } finally {
-      setUploadingField(null);
-      e.target.value = "";
-    }
-  };
-
   const handleModelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -191,7 +289,9 @@ export function FleetTab() {
       const url = await uploadToVercelBlob(file, "models");
       setForm((prev) => ({ ...prev, model3dUrl: url }));
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : "3D model upload failed.");
+      setFeedback(
+        err instanceof Error ? err.message : "3D model upload failed."
+      );
     } finally {
       setUploadingField(null);
       e.target.value = "";
@@ -201,8 +301,11 @@ export function FleetTab() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!db) return;
-    if (!form.name.trim() || !form.brand.trim() || !form.coverImage.trim()) {
-      setFeedback("Name, brand, and cover image are required.");
+    const resolvedCover = form.coverImage.trim() || form.spinFrames[0] || "";
+    if (!form.name.trim() || !form.brand.trim() || !resolvedCover) {
+      setFeedback(
+        "Vehicle name, brand, and either a 360° video/photos or cover photo are required."
+      );
       return;
     }
 
@@ -229,8 +332,9 @@ export function FleetTab() {
         hasChauffeur: form.hasChauffeur,
         features,
         description: form.description.trim(),
-        coverImage: form.coverImage.trim(),
+        coverImage: resolvedCover,
         galleryImages: form.galleryImages,
+        spinFrames: form.spinFrames.slice(0, 72),
         model3dUrl: form.model3dUrl.trim(),
         visible: form.visible,
         sortOrder: Number(form.sortOrder) || 1,
@@ -312,6 +416,18 @@ export function FleetTab() {
     );
   }
 
+  const spinProgressPct = spinProgress
+    ? Math.round((spinProgress.current / Math.max(1, spinProgress.total)) * 100)
+    : 0;
+
+  const spinProgressLabel = spinProgress
+    ? spinProgress.stage === "extracting"
+      ? `Generating 360° view: ${spinProgress.current}/${spinProgress.total} frames...`
+      : spinProgress.stage === "compressing"
+        ? `Optimizing 360° photos: ${spinProgress.current}/${spinProgress.total} frames...`
+        : `Uploading 360° frames to cloud: ${spinProgress.current}/${spinProgress.total}...`
+    : "";
+
   return (
     <div className="space-y-6">
       {/* Header Actions */}
@@ -321,8 +437,8 @@ export function FleetTab() {
             Fleet Vehicles ({cars.length})
           </h2>
           <p className="text-xs text-[#B5B5B0]">
-            Add, edit, toggle visibility, and upload photos or .glb 3D models via
-            Vercel Blob.
+            Upload a 360° walk-around video or batch photos to auto-generate a
+            60fps interactive showroom turntable.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -358,7 +474,7 @@ export function FleetTab() {
         </div>
       )}
 
-      {/* Add / Edit Form Modal */}
+      {/* Add / Edit Form */}
       {showForm && (
         <div className="rounded-2xl border border-[#FFBD00]/50 bg-[#262623] p-5 sm:p-6">
           <div className="mb-5 flex items-center justify-between border-b border-[#434343] pb-3">
@@ -374,7 +490,8 @@ export function FleetTab() {
             </button>
           </div>
 
-          <form onSubmit={handleSave} className="space-y-4">
+          <form onSubmit={handleSave} className="space-y-5">
+            {/* Core Vehicle Info */}
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
@@ -410,13 +527,16 @@ export function FleetTab() {
                   type="text"
                   required
                   value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, category: e.target.value })
+                  }
                   placeholder="Luxury Sedan / Luxury SUV / VIP Van"
                   className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3.5 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
                 />
               </div>
             </div>
 
+            {/* Specs */}
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
@@ -555,12 +675,146 @@ export function FleetTab() {
               </div>
             </div>
 
-            {/* Media Uploads via Vercel Blob */}
-            <div className="grid gap-4 rounded-xl border border-[#434343] bg-[#1D1D1B] p-4 sm:grid-cols-3">
-              {/* Cover Image */}
+            {/* AUTOMATIC 360° TURNTABLE GENERATOR (Walk-Around Video OR Batch Photos) */}
+            <div className="space-y-4 rounded-2xl border border-[#FFBD00]/40 bg-[#1D1D1B] p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="flex items-center gap-2 text-sm font-bold text-[#FFBD00]">
+                    <RotateCw className="h-4 w-4" />
+                    <span>Automatic 360° Showroom Turntable</span>
+                  </h4>
+                  <p className="mt-0.5 text-xs text-[#B5B5B0]">
+                    Record a smooth walk-around video on your phone (or upload a
+                    batch of photos). We automatically extract & compress 36
+                    lightweight WebP frames and set the cover photo.
+                  </p>
+                </div>
+                {form.spinFrames.length > 0 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300 ring-1 ring-emerald-500/40">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>{form.spinFrames.length} frames ready</span>
+                  </span>
+                )}
+              </div>
+
+              {/* Dual Upload Buttons: Video + Batch Photos */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label
+                  className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center transition-colors ${
+                    uploadingField
+                      ? "border-[#434343] bg-[#262623]/50 opacity-60 cursor-not-allowed"
+                      : "border-[#FFBD00]/60 bg-[#262623] hover:border-[#FFBD00] hover:bg-[#2c2c28] cursor-pointer"
+                  }`}
+                >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FFBD00]/15 text-[#FFBD00]">
+                    <Video className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-white sm:text-sm">
+                      360° Walk-Around Video
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#B5B5B0]">
+                      .MP4, .MOV, .WEBM → auto-extracts 36 WebP frames
+                    </p>
+                  </div>
+                  <input
+                    type="file"
+                    accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
+                    disabled={Boolean(uploadingField)}
+                    onChange={handleWalkAroundVideo}
+                    className="hidden"
+                  />
+                </label>
+
+                <label
+                  className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center transition-colors ${
+                    uploadingField
+                      ? "border-[#434343] bg-[#262623]/50 opacity-60 cursor-not-allowed"
+                      : "border-[#434343] bg-[#262623] hover:border-[#FFBD00] hover:bg-[#2c2c28] cursor-pointer"
+                  }`}
+                >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1D1D1B] text-[#FFBD00] ring-1 ring-[#434343]">
+                    <Images className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-white sm:text-sm">
+                      Batch 360° Photos
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#B5B5B0]">
+                      Select multiple photos → auto-sorted & WebP compressed
+                    </p>
+                  </div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    disabled={Boolean(uploadingField)}
+                    onChange={handleBatchSpinPhotos}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              {/* Live Progress Bar */}
+              {spinProgress && (
+                <div className="space-y-2 rounded-xl border border-[#434343] bg-[#262623] p-3.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="inline-flex items-center gap-2 font-semibold text-white">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FFBD00]" />
+                      <span>{spinProgressLabel}</span>
+                    </span>
+                    <span className="font-bold text-[#FFBD00]">
+                      {spinProgressPct}%
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#1D1D1B]">
+                    <div
+                      className="h-full rounded-full bg-[#FFBD00] transition-all duration-150"
+                      style={{ width: `${spinProgressPct}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Generated Spin Frames Preview Strip */}
+              {form.spinFrames.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-[#B5B5B0]">
+                      Preview of extracted 360° frames (Frame 1 = Cover Photo)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, spinFrames: [] })}
+                      className="font-semibold text-red-400 hover:underline cursor-pointer"
+                    >
+                      Clear 360° frames
+                    </button>
+                  </div>
+                  <div className="flex gap-1.5 overflow-x-auto pb-1">
+                    {form.spinFrames.slice(0, 12).map((url, idx) => (
+                      <img
+                        key={`${url}-${idx}`}
+                        src={url}
+                        alt={`Spin frame ${idx + 1}`}
+                        className="h-11 w-16 shrink-0 rounded-md border border-[#434343] object-cover"
+                      />
+                    ))}
+                    {form.spinFrames.length > 12 && (
+                      <div className="flex h-11 w-16 shrink-0 items-center justify-center rounded-md border border-[#434343] bg-[#262623] text-[11px] font-bold text-[#FFBD00]">
+                        +{form.spinFrames.length - 12}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Cover Photo Override & Optional .GLB 3D Model */}
+            <div className="grid gap-4 rounded-xl border border-[#434343] bg-[#1D1D1B] p-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-[#FFBD00]">
-                  Cover Photo *
+                  Cover Photo * (Auto-filled from Frame 1)
                 </label>
                 <input
                   type="text"
@@ -577,48 +831,17 @@ export function FleetTab() {
                   ) : (
                     <Upload className="h-3.5 w-3.5 text-[#FFBD00]" />
                   )}
-                  <span>Upload Cover</span>
+                  <span>Upload Custom Cover</span>
                   <input
                     type="file"
                     accept="image/*"
+                    disabled={Boolean(uploadingField)}
                     onChange={handleCoverUpload}
                     className="hidden"
                   />
                 </label>
               </div>
 
-              {/* 360° Gallery Photos */}
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#FFBD00]">
-                  360° Gallery Photos ({form.galleryImages.length})
-                </label>
-                <label className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[#434343] bg-[#262623] px-3 py-2 text-xs font-semibold text-white hover:border-[#FFBD00] cursor-pointer">
-                  {uploadingField === "gallery" ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FFBD00]" />
-                  ) : (
-                    <Upload className="h-3.5 w-3.5 text-[#FFBD00]" />
-                  )}
-                  <span>Upload Spin Photos</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleGalleryUpload}
-                    className="hidden"
-                  />
-                </label>
-                {form.galleryImages.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setForm({ ...form, galleryImages: [] })}
-                    className="mt-2 text-[11px] text-red-400 hover:underline cursor-pointer"
-                  >
-                    Clear gallery ({form.galleryImages.length})
-                  </button>
-                )}
-              </div>
-
-              {/* Optional .glb 3D Model */}
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-[#FFBD00]">
                   3D Model (.glb, Optional)
@@ -642,6 +865,7 @@ export function FleetTab() {
                   <input
                     type="file"
                     accept=".glb"
+                    disabled={Boolean(uploadingField)}
                     onChange={handleModelUpload}
                     className="hidden"
                   />
@@ -695,11 +919,16 @@ export function FleetTab() {
                 <span className="absolute start-3 top-3 rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-bold text-[#FFBD00] uppercase">
                   {car.category}
                 </span>
-                {car.model3dUrl && (
+                {car.model3dUrl ? (
                   <span className="absolute end-3 top-3 rounded-full bg-[#FFBD00] px-2 py-0.5 text-[10px] font-bold text-[#1D1D1B]">
                     3D GLB
                   </span>
-                )}
+                ) : car.spinFrames && car.spinFrames.length > 0 ? (
+                  <span className="absolute end-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#FFBD00] px-2.5 py-0.5 text-[10px] font-bold text-[#1D1D1B]">
+                    <RotateCw className="h-2.5 w-2.5" />
+                    <span>360° ({car.spinFrames.length})</span>
+                  </span>
+                ) : null}
               </div>
 
               <div className="p-4">
@@ -710,7 +939,8 @@ export function FleetTab() {
                   <span className="text-xs text-[#B5B5B0]">{car.year}</span>
                 </div>
                 <p className="mt-1 text-xs text-[#B5B5B0]">
-                  {car.passengers} seats • {car.luggage} bags • {car.transmission}
+                  {car.passengers} seats • {car.luggage} bags •{" "}
+                  {car.transmission}
                 </p>
 
                 <div className="mt-4 flex items-center justify-between border-t border-[#434343]/60 pt-3">
