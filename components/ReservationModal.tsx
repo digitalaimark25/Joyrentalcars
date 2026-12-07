@@ -136,11 +136,16 @@ export function ReservationModal({ car, onClose }: ReservationModalProps) {
       onClick={onClose}
     >
       <div
-        className="relative max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-[#434343] bg-[#1D1D1B] shadow-2xl animate-fade-up sm:rounded-3xl"
+        className="relative max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-[#434343] bg-[#1D1D1B] pb-[env(safe-area-inset-bottom)] shadow-2xl animate-fade-up sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile Bottom-Sheet Drag Handle */}
+        <div className="sticky top-0 z-20 flex justify-center bg-[#1D1D1B]/95 pt-2.5 pb-1 backdrop-blur-md sm:hidden">
+          <div className="h-1 w-10 rounded-full bg-[#434343]" />
+        </div>
+
         {/* Top Close Bar */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#434343]/80 bg-[#1D1D1B]/95 px-5 py-4 backdrop-blur-md sm:px-6">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#434343]/80 bg-[#1D1D1B]/95 px-4 py-3.5 backdrop-blur-md sm:px-6 sm:py-4">
           <div>
             <h2 className="text-lg font-bold text-white sm:text-xl">
               {submitted ? t.reservation.successTitle : t.reservation.title}

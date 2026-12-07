@@ -223,21 +223,21 @@ export function AdminDashboard() {
   return (
     <div dir={t.dir} lang={adminLang} className="min-h-screen bg-[#1D1D1B] text-white">
       {/* Top Portal Header */}
-      <header className="sticky top-0 z-30 border-b border-[#434343] bg-[#1D1D1B]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center">
+      <header className="sticky top-0 z-30 border-b border-[#434343] bg-[#1D1D1B]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2.5 px-3.5 sm:gap-3 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <Link href="/" className="flex shrink-0 items-center">
               <img
                 src="/images/logo.png"
                 alt="JOY Car Rental"
-                className="h-9 w-auto object-contain"
+                className="h-8 w-auto object-contain sm:h-9"
               />
             </Link>
             <div>
-              <h1 className="text-sm font-extrabold tracking-wide text-white uppercase">
+              <h1 className="text-xs font-extrabold tracking-wide text-white uppercase sm:text-sm">
                 {t.header.portalTitle}
               </h1>
-              <p className="text-[10px] font-semibold tracking-[0.18em] text-[#FFBD00] uppercase">
+              <p className="text-[10px] font-semibold tracking-[0.16em] text-[#FFBD00] uppercase">
                 {t.header.portalSubtitle}
               </p>
             </div>
@@ -249,7 +249,7 @@ export function AdminDashboard() {
               id="admin-lang-toggle"
               type="button"
               onClick={toggleAdminLang}
-              className="inline-flex items-center gap-2 rounded-full border border-[#434343] bg-[#262623] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-[#FFBD00] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#434343] bg-[#262623] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:border-[#FFBD00] active:scale-95 sm:gap-2 sm:px-3 cursor-pointer"
             >
               <FlagIcon code={adminLang === "en" ? "ar" : "en"} />
               <span>{adminLang === "en" ? "العربية" : "English"}</span>
@@ -266,7 +266,7 @@ export function AdminDashboard() {
               id="portal-logout-btn"
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#434343] bg-[#262623] px-3.5 py-1.5 text-xs font-semibold text-white hover:border-red-500/70 hover:text-red-300 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#434343] bg-[#262623] px-3 py-1.5 text-xs font-semibold text-white hover:border-red-500/70 hover:text-red-300 active:scale-95 sm:px-3.5 cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{t.header.logout}</span>
@@ -276,9 +276,9 @@ export function AdminDashboard() {
       </header>
 
       {/* Dashboard Body */}
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        {/* 3 Admin Tabs */}
-        <div className="mb-8 flex flex-wrap gap-2 border-b border-[#434343]/70 pb-4">
+      <main className="mx-auto max-w-7xl px-4 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 lg:px-8">
+        {/* 3 Admin Tabs — Horizontal scroll on compact mobile */}
+        <div className="no-scrollbar -mx-4 mb-6 flex flex-nowrap gap-2 overflow-x-auto border-b border-[#434343]/70 px-4 pb-4 sm:mx-0 sm:mb-8 sm:flex-wrap sm:overflow-visible sm:px-0">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.key;
@@ -287,7 +287,7 @@ export function AdminDashboard() {
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold transition-colors sm:text-sm cursor-pointer ${
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold transition-colors active:scale-95 sm:px-5 sm:text-sm cursor-pointer ${
                   active
                     ? "bg-[#FFBD00] text-[#1D1D1B]"
                     : "border border-[#434343] bg-[#262623] text-white/80 hover:border-[#FFBD00]/60 hover:text-white"

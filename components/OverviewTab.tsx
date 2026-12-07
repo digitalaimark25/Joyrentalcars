@@ -85,34 +85,34 @@ export function OverviewTab({
           <div className="absolute inset-0 bg-gradient-to-r from-[#1D1D1B]/95 via-[#1D1D1B]/65 to-transparent" />
         </div>
 
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8 lg:py-32">
+        <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-24 lg:px-8 lg:py-32">
           <div className="max-w-2xl">
-            <div className="mb-6 inline-block">
+            <div className="mb-5 inline-block sm:mb-6">
               <img
                 src="/images/logo.png"
                 alt="JOY Car Rental"
-                className="h-16 w-auto object-contain drop-shadow-[0_4px_18px_rgba(0,0,0,0.65)] sm:h-20"
+                className="h-14 w-auto object-contain drop-shadow-[0_4px_18px_rgba(0,0,0,0.65)] sm:h-20"
               />
             </div>
 
-            <p className="mb-3 text-xs font-bold tracking-[0.28em] text-[#FFBD00] uppercase sm:text-sm">
+            <p className="mb-2.5 text-[11px] font-bold tracking-[0.26em] text-[#FFBD00] uppercase sm:mb-3 sm:text-sm">
               {t.hero.tagline}
             </p>
 
-            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-[3.35rem] lg:leading-[1.12]">
+            <h1 className="text-[1.75rem] leading-[1.18] font-extrabold tracking-tight text-white sm:text-5xl lg:text-[3.35rem] lg:leading-[1.12]">
               {t.hero.headline}
             </h1>
 
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#D4D4CF] sm:text-lg">
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#D4D4CF] sm:mt-5 sm:text-lg">
               {t.hero.overviewCopy}
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3.5 sm:mt-10">
+            <div className="mt-7 flex flex-col gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
               <button
                 id="hero-cta-catalogue"
                 type="button"
                 onClick={onExploreCatalogue}
-                className="group inline-flex items-center gap-2.5 rounded-full bg-[#FFBD00] px-7 py-3.5 text-sm font-bold text-[#1D1D1B] shadow-lg shadow-[#FFBD00]/15 transition-all duration-200 hover:bg-[#e5aa00] active:scale-[0.98] sm:text-base cursor-pointer"
+                className="group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-[#FFBD00] px-7 py-3.5 text-sm font-bold text-[#1D1D1B] shadow-lg shadow-[#FFBD00]/15 transition-all duration-200 hover:bg-[#e5aa00] active:scale-[0.98] sm:w-auto sm:text-base cursor-pointer"
               >
                 <span>{t.hero.ctaCatalogue}</span>
                 <ArrowRight
@@ -124,25 +124,25 @@ export function OverviewTab({
 
               <a
                 href="#curated-gallery"
-                className="inline-flex items-center gap-2 rounded-full border border-[#434343] bg-[#262623]/80 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:border-[#FFBD00]/70 hover:bg-[#2f2f2b] sm:text-base"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#434343] bg-[#262623]/85 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:border-[#FFBD00]/70 hover:bg-[#2f2f2b] active:scale-[0.98] sm:w-auto sm:text-base"
               >
                 {t.hero.ctaGallery}
               </a>
             </div>
 
             {/* Subtle Trust Metrics Bar */}
-            <div className="mt-12 grid grid-cols-3 gap-4 border-t border-[#434343]/70 pt-7 sm:max-w-lg sm:gap-8">
+            <div className="mt-10 grid grid-cols-3 gap-3 border-t border-[#434343]/70 pt-6 sm:mt-12 sm:max-w-lg sm:gap-8 sm:pt-7">
               <div>
-                <p className="text-xl font-bold text-[#FFBD00] sm:text-2xl">100%</p>
-                <p className="mt-0.5 text-xs text-[#B5B5B0]">{t.hero.statFleet}</p>
+                <p className="text-lg font-bold text-[#FFBD00] sm:text-2xl">100%</p>
+                <p className="mt-0.5 text-[11px] text-[#B5B5B0] sm:text-xs">{t.hero.statFleet}</p>
               </div>
               <div>
-                <p className="text-xl font-bold text-[#FFBD00] sm:text-2xl">24/7</p>
-                <p className="mt-0.5 text-xs text-[#B5B5B0]">{t.hero.statService}</p>
+                <p className="text-lg font-bold text-[#FFBD00] sm:text-2xl">24/7</p>
+                <p className="mt-0.5 text-[11px] text-[#B5B5B0] sm:text-xs">{t.hero.statService}</p>
               </div>
               <div>
-                <p className="text-xl font-bold text-[#FFBD00] sm:text-2xl">EGY</p>
-                <p className="mt-0.5 text-xs text-[#B5B5B0]">{t.hero.statCoverage}</p>
+                <p className="text-lg font-bold text-[#FFBD00] sm:text-2xl">EGY</p>
+                <p className="mt-0.5 text-[11px] text-[#B5B5B0] sm:text-xs">{t.hero.statCoverage}</p>
               </div>
             </div>
           </div>
@@ -150,7 +150,7 @@ export function OverviewTab({
       </section>
 
       {/* COMPANY OVERVIEW & SERVICE PILLARS */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-22 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-22 lg:px-8">
         <div className="max-w-2xl">
           <p className="text-xs font-bold tracking-[0.24em] text-[#FFBD00] uppercase">
             {t.about.sectionLabel}
@@ -158,24 +158,24 @@ export function OverviewTab({
           <h2 className="mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-4xl">
             {t.about.title}
           </h2>
-          <p className="mt-3.5 text-sm leading-relaxed text-[#B5B5B0] sm:text-base">
+          <p className="mt-3 text-sm leading-relaxed text-[#B5B5B0] sm:mt-3.5 sm:text-base">
             {t.about.subtitle}
           </p>
         </div>
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
           {pillars.map((pillar) => {
             const Icon = pillar.icon;
             return (
               <div
                 key={pillar.title}
-                className="group rounded-2xl border border-[#434343]/80 bg-[#262623] p-6 transition-all duration-200 hover:border-[#FFBD00]/60 hover:bg-[#2C2C28]"
+                className="group rounded-2xl border border-[#434343]/80 bg-[#262623] p-5 transition-all duration-200 hover:border-[#FFBD00]/60 hover:bg-[#2C2C28] sm:p-6"
               >
-                <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#1D1D1B] text-[#FFBD00] ring-1 ring-[#434343]">
+                <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#1D1D1B] text-[#FFBD00] ring-1 ring-[#434343] sm:mb-4">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="text-base font-bold text-white">{pillar.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#B5B5B0]">
+                <p className="mt-1.5 text-sm leading-relaxed text-[#B5B5B0] sm:mt-2">
                   {pillar.desc}
                 </p>
               </div>
@@ -189,8 +189,8 @@ export function OverviewTab({
         id="curated-gallery"
         className="border-t border-[#434343]/60 bg-[#181816]"
       >
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-22 lg:px-8">
-          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-22 lg:px-8">
+          <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end md:gap-6">
             <div className="max-w-xl">
               <p className="text-xs font-bold tracking-[0.24em] text-[#FFBD00] uppercase">
                 {t.gallery.sectionLabel}
@@ -198,13 +198,13 @@ export function OverviewTab({
               <h2 className="mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-4xl">
                 {t.gallery.title}
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[#B5B5B0] sm:text-base">
+              <p className="mt-2.5 text-sm leading-relaxed text-[#B5B5B0] sm:mt-3 sm:text-base">
                 {t.gallery.subtitle}
               </p>
             </div>
 
-            {/* Category Filter Pills */}
-            <div className="flex flex-wrap gap-2">
+            {/* Category Filter Pills — Horizontal native scroll on mobile */}
+            <div className="no-scrollbar -mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
               {filterButtons.map((btn) => {
                 const active = selectedCategory === btn.key;
                 return (
@@ -212,7 +212,7 @@ export function OverviewTab({
                     key={btn.key}
                     type="button"
                     onClick={() => setSelectedCategory(btn.key)}
-                    className={`rounded-full px-4 py-2 text-xs font-semibold transition-all duration-200 sm:text-sm cursor-pointer ${
+                    className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-all duration-200 active:scale-95 sm:text-sm cursor-pointer ${
                       active
                         ? "bg-[#FFBD00] text-[#1D1D1B]"
                         : "border border-[#434343] bg-[#262623] text-white/80 hover:border-[#FFBD00]/60 hover:text-white"

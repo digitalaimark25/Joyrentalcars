@@ -163,7 +163,7 @@ export function DateRangePicker({
               type="button"
               disabled={isPast}
               onClick={() => handleDayClick(iso)}
-              className={`flex h-9 items-center justify-center rounded-lg text-xs font-semibold transition-all ${
+              className={`flex h-10 items-center justify-center rounded-lg text-xs font-semibold transition-all active:scale-95 sm:h-9 ${
                 isPast
                   ? "text-[#555550] cursor-not-allowed"
                   : isStart || isEnd

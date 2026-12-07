@@ -93,7 +93,7 @@ export function JoyPublicApp() {
       </main>
 
       {/* Clean Public Footer — NO admin/login links */}
-      <footer className="border-t border-[#434343]/60 bg-[#151513]">
+      <footer className="border-t border-[#434343]/60 bg-[#151513] pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 text-center sm:flex-row sm:px-6 sm:text-start lg:px-8">
           <div className="flex items-center gap-3">
             <img

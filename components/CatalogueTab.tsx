@@ -34,22 +34,22 @@ export function CatalogueTab({ cars, onSelectCar }: CatalogueTabProps) {
   }, [visibleCars, selectedCategory]);
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 animate-fade-up">
+    <section className="mx-auto max-w-7xl px-4 py-9 sm:px-6 sm:py-16 lg:px-8 animate-fade-up">
       {/* Header & Category Filter */}
-      <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end md:gap-6">
         <div className="max-w-2xl">
           <p className="text-xs font-bold tracking-[0.24em] text-[#FFBD00] uppercase">
             {t.catalogue.sectionLabel}
           </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
             {t.catalogue.title}
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-[#B5B5B0] sm:text-base">
+          <p className="mt-2.5 text-sm leading-relaxed text-[#B5B5B0] sm:mt-3 sm:text-base">
             {t.catalogue.subtitle}
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="no-scrollbar -mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           {categories.map((cat) => {
             const active = selectedCategory === cat;
             return (
@@ -57,7 +57,7 @@ export function CatalogueTab({ cars, onSelectCar }: CatalogueTabProps) {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`rounded-full px-4 py-2 text-xs font-semibold transition-all duration-200 sm:text-sm cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-all duration-200 active:scale-95 sm:text-sm cursor-pointer ${
                   active
                     ? "bg-[#FFBD00] text-[#1D1D1B]"
                     : "border border-[#434343] bg-[#262623] text-white/80 hover:border-[#FFBD00]/60 hover:text-white"

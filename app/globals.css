@@ -25,6 +25,8 @@ html {
   background-color: #1d1d1b;
   color: #ffffff;
   scroll-behavior: smooth;
+  overscroll-behavior-y: none;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -33,6 +35,8 @@ body {
   font-family: var(--font-jakarta), var(--font-cairo), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
   overflow-x: hidden;
 }
 
@@ -40,7 +44,25 @@ html[dir="rtl"] body {
   font-family: var(--font-cairo), var(--font-jakarta), system-ui, sans-serif;
 }
 
-/* Subtle luxury scrollbar */
+/* Prevent iOS Safari auto-zoom on focused form controls (<16px) */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Hide scrollbars on native-style horizontal pill strips */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle luxury scrollbar (desktop) */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -72,7 +94,7 @@ html[dir="rtl"] body {
 }
 
 .animate-fade-up {
-  animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Ensure model-viewer fills its container cleanly */

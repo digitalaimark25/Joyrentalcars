@@ -98,11 +98,16 @@ export function VehicleDetailModal({
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[95vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-[#434343] bg-[#1D1D1B] shadow-2xl animate-fade-up sm:rounded-3xl"
+        className="relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-[#434343] bg-[#1D1D1B] shadow-2xl animate-fade-up sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile Bottom-Sheet Drag Handle */}
+        <div className="flex justify-center pt-2.5 pb-1 sm:hidden">
+          <div className="h-1 w-10 rounded-full bg-[#434343]" />
+        </div>
+
         {/* Sticky Modal Header */}
-        <div className="flex items-center justify-between border-b border-[#434343]/80 bg-[#1D1D1B] px-5 py-4 sm:px-6">
+        <div className="flex items-center justify-between border-b border-[#434343]/80 bg-[#1D1D1B] px-4 py-3.5 sm:px-6 sm:py-4">
           <div className="min-w-0">
             <p className="text-[11px] font-bold tracking-[0.2em] text-[#FFBD00] uppercase">
               {localized.category} • {car.year}
@@ -190,12 +195,12 @@ export function VehicleDetailModal({
         </div>
 
         {/* Prominent Bottom CTA Bar */}
-        <div className="border-t border-[#434343]/80 bg-[#181816] px-5 py-4 sm:px-6">
+        <div className="border-t border-[#434343]/80 bg-[#181816] px-4 pt-3.5 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
           <button
             id="reserve-this-car-btn"
             type="button"
             onClick={() => onReserve(car)}
-            className="flex w-full items-center justify-center gap-2.5 rounded-full bg-[#FFBD00] px-6 py-4 text-sm font-extrabold tracking-wide text-[#1D1D1B] shadow-lg shadow-[#FFBD00]/20 transition-all hover:bg-[#e5aa00] active:scale-[0.99] sm:text-base cursor-pointer"
+            className="flex w-full items-center justify-center gap-2.5 rounded-full bg-[#FFBD00] px-6 py-4 text-sm font-extrabold tracking-wide text-[#1D1D1B] shadow-lg shadow-[#FFBD00]/20 transition-all hover:bg-[#e5aa00] active:scale-[0.98] sm:text-base cursor-pointer"
           >
             <CalendarCheck className="h-5 w-5" />
             <span>{t.vehicleDetail.reserveCta}</span>

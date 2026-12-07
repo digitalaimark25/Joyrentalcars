@@ -60,17 +60,17 @@ export function Header({ activeTab, onTabChange }: HeaderProps) {
     LANGUAGES.find((item) => item.code === lang) || LANGUAGES[0];
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#434343]/70 bg-[#1D1D1B]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-20 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 w-full border-b border-[#434343]/70 bg-[#1D1D1B]/92 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3.5 sm:h-20 sm:gap-3 sm:px-6 lg:px-8">
         {/* Brand Logo with Hidden 5-Tap Admin Portal Trigger */}
         <button
           id="joy-brand-logo-btn"
           type="button"
           onClick={handleLogoTap}
-          className="group flex items-center gap-3 rounded-lg py-1 focus:outline-none select-none cursor-pointer"
+          className="group flex shrink-0 items-center gap-2.5 rounded-lg py-1 focus:outline-none select-none cursor-pointer sm:gap-3"
           aria-label="JOY Car Rental"
         >
-          <div className="relative h-10 w-20 transition-transform duration-200 group-active:scale-95 sm:h-12 sm:w-24">
+          <div className="relative h-9 w-16 transition-transform duration-200 group-active:scale-95 sm:h-12 sm:w-24">
             <img
               src="/images/logo.png"
               alt="JOY Car Rental Logo"
@@ -78,7 +78,7 @@ export function Header({ activeTab, onTabChange }: HeaderProps) {
               draggable={false}
             />
           </div>
-          <div className="hidden flex-col text-start sm:flex">
+          <div className="hidden flex-col text-start md:flex">
             <span className="text-sm font-bold tracking-[0.12em] text-white uppercase">
               JOY Car Rental
             </span>
@@ -91,13 +91,13 @@ export function Header({ activeTab, onTabChange }: HeaderProps) {
         {/* Primary 2-Tab Navigation */}
         <nav
           aria-label="Primary Navigation"
-          className="flex items-center rounded-full border border-[#434343] bg-[#262623] p-1"
+          className="flex shrink-0 items-center rounded-full border border-[#434343] bg-[#262623] p-0.5 sm:p-1"
         >
           <button
             id="nav-tab-overview"
             type="button"
             onClick={() => onTabChange("overview")}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold tracking-wide transition-all duration-200 sm:px-6 sm:py-2 sm:text-sm cursor-pointer ${
+            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold tracking-wide transition-all duration-200 active:scale-95 sm:px-6 sm:py-2 sm:text-sm cursor-pointer ${
               activeTab === "overview"
                 ? "bg-[#FFBD00] text-[#1D1D1B] shadow-sm"
                 : "text-white/80 hover:text-white"
@@ -109,7 +109,7 @@ export function Header({ activeTab, onTabChange }: HeaderProps) {
             id="nav-tab-catalogue"
             type="button"
             onClick={() => onTabChange("catalogue")}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold tracking-wide transition-all duration-200 sm:px-6 sm:py-2 sm:text-sm cursor-pointer ${
+            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold tracking-wide transition-all duration-200 active:scale-95 sm:px-6 sm:py-2 sm:text-sm cursor-pointer ${
               activeTab === "catalogue"
                 ? "bg-[#FFBD00] text-[#1D1D1B] shadow-sm"
                 : "text-white/80 hover:text-white"
@@ -120,14 +120,14 @@ export function Header({ activeTab, onTabChange }: HeaderProps) {
         </nav>
 
         {/* Persistent Multi-Language Dropdown with Inline SVG Flags */}
-        <div className="relative" ref={dropdownRef}>
+        <div className="relative shrink-0" ref={dropdownRef}>
           <button
             id="language-switcher-btn"
             type="button"
             onClick={() => setDropdownOpen((prev) => !prev)}
             aria-expanded={dropdownOpen}
             aria-haspopup="listbox"
-            className="flex items-center gap-2 rounded-full border border-[#434343] bg-[#262623] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:border-[#FFBD00]/70 sm:px-3.5 sm:py-2 sm:text-sm cursor-pointer"
+            className="flex items-center gap-1.5 rounded-full border border-[#434343] bg-[#262623] px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:border-[#FFBD00]/70 active:scale-95 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-sm cursor-pointer"
           >
             <FlagIcon code={currentLangObj.code} />
             <span className="hidden sm:inline">{currentLangObj.label}</span>
