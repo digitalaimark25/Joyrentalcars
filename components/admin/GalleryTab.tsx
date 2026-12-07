@@ -13,6 +13,7 @@ import {
 } from "firebase/firestore";
 import { Upload, Trash2, Loader2, Sparkles, ImagePlus } from "lucide-react";
 import type { GalleryCategory, GalleryItem } from "@/lib/types";
+import type { AdminTranslations } from "@/lib/i18n/adminTranslations";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
 import { SEED_GALLERY } from "@/lib/seed-data";
 import { uploadToVercelBlob } from "./uploadHelper";
@@ -23,7 +24,11 @@ const GALLERY_CATEGORIES: GalleryCategory[] = [
   "Portraits",
 ];
 
-export function GalleryTab() {
+interface GalleryTabProps {
+  t: AdminTranslations;
+}
+
+export function GalleryTab({ t }: GalleryTabProps) {
   const [items, setItems] = useState<GalleryItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -87,7 +92,7 @@ export function GalleryTab() {
     e.preventDefault();
     if (!db) return;
     if (!title.trim() || !imageUrl.trim()) {
-      setFeedback("Title and photo are required.");
+      setFeedback(t.gallery.requiredError);
       return;
     }
 
@@ -114,7 +119,7 @@ export function GalleryTab() {
 
   const handleDelete = async (item: GalleryItem) => {
     if (!db) return;
-    if (!window.confirm(`Delete "${item.title}" from Overview Gallery?`)) return;
+    if (!window.confirm(t.gallery.deleteConfirm(item.title))) return;
     try {
       await deleteDoc(doc(db, "gallery_items", item.id));
     } catch (err) {
@@ -146,12 +151,9 @@ export function GalleryTab() {
     return (
       <div className="rounded-2xl border border-[#434343] bg-[#262623] p-8 text-center">
         <p className="text-sm font-semibold text-[#FFBD00]">
-          Firestore is not configured yet.
+          {t.common.firestoreNotConfigured}
         </p>
-        <p className="mt-2 text-xs text-[#B5B5B0]">
-          Add your NEXT_PUBLIC_FIREBASE_* variables to manage the Overview
-          Gallery.
-        </p>
+        <p className="mt-2 text-xs text-[#B5B5B0]">{t.common.firestoreHint}</p>
       </div>
     );
   }
@@ -162,12 +164,9 @@ export function GalleryTab() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-white">
-            Overview Gallery ({items.length})
+            {t.gallery.title} ({items.length})
           </h2>
-          <p className="text-xs text-[#B5B5B0]">
-            Upload photos via Vercel Blob, categorize, caption, and curate the
-            public Overview showcase.
-          </p>
+          <p className="text-xs text-[#B5B5B0]">{t.gallery.subtitle}</p>
         </div>
         {items.length === 0 && (
           <button
@@ -181,7 +180,7 @@ export function GalleryTab() {
             ) : (
               <Sparkles className="h-3.5 w-3.5" />
             )}
-            <span>Seed Sample Gallery</span>
+            <span>{t.gallery.seedBtn}</span>
           </button>
         )}
       </div>
@@ -199,26 +198,26 @@ export function GalleryTab() {
       >
         <h3 className="flex items-center gap-2 text-sm font-bold text-[#FFBD00]">
           <ImagePlus className="h-4 w-4" />
-          <span>Add Gallery Photo</span>
+          <span>{t.gallery.addCardTitle}</span>
         </h3>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
-              Title *
+              {t.gallery.titleLabel}
             </label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Cairo Economic Summit Fleet"
+              placeholder={t.gallery.titlePlaceholder}
               className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3.5 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
             />
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
-              Category *
+              {t.gallery.categoryLabel}
             </label>
             <select
               value={category}
@@ -227,14 +226,14 @@ export function GalleryTab() {
             >
               {GALLERY_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
-                  {cat}
+                  {t.gallery.categories[cat]}
                 </option>
               ))}
             </select>
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
-              Photo Upload (Vercel Blob) *
+              {t.gallery.uploadLabel}
             </label>
             <label className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#434343] bg-[#1D1D1B] px-3.5 py-2.5 text-xs font-semibold text-white hover:border-[#FFBD00] cursor-pointer">
               {uploading ? (
@@ -242,7 +241,9 @@ export function GalleryTab() {
               ) : (
                 <Upload className="h-4 w-4 text-[#FFBD00]" />
               )}
-              <span>{imageUrl ? "Photo Uploaded ✓" : "Choose Image"}</span>
+              <span>
+                {imageUrl ? t.gallery.photoUploaded : t.gallery.chooseImage}
+              </span>
               <input
                 type="file"
                 accept="image/*"
@@ -256,22 +257,23 @@ export function GalleryTab() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
-              Caption
+              {t.gallery.captionLabel}
             </label>
             <input
               type="text"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder="Short description shown under the photo"
+              placeholder={t.gallery.captionPlaceholder}
               className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3.5 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
             />
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
-              Or Paste Image URL
+              {t.gallery.pasteUrlLabel}
             </label>
             <input
               type="text"
+              dir="ltr"
               value={imageUrl}
               onChange={(e) => setImageUrl(e.target.value)}
               placeholder="https://..."
@@ -287,7 +289,7 @@ export function GalleryTab() {
             className="inline-flex items-center gap-2 rounded-full bg-[#FFBD00] px-6 py-2.5 text-xs font-bold text-[#1D1D1B] hover:bg-[#e5aa00] disabled:opacity-50 cursor-pointer"
           >
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            <span>Publish to Overview Gallery</span>
+            <span>{t.gallery.publishBtn}</span>
           </button>
         </div>
       </form>
@@ -295,7 +297,7 @@ export function GalleryTab() {
       {/* Existing Gallery Items */}
       {loading ? (
         <div className="rounded-2xl border border-[#434343] bg-[#262623] p-10 text-center text-sm text-[#B5B5B0]">
-          Loading gallery...
+          {t.gallery.loading}
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -310,8 +312,8 @@ export function GalleryTab() {
                   alt={item.title}
                   className="h-full w-full object-cover"
                 />
-                <span className="absolute start-3 top-3 rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-bold text-[#FFBD00] uppercase">
-                  {item.category}
+                <span className="absolute start-3 top-3 rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-bold text-[#FFBD00]">
+                  {t.gallery.categories[item.category] || item.category}
                 </span>
               </div>
               <div className="flex items-start justify-between gap-3 p-4">

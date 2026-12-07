@@ -11,22 +11,54 @@ import {
   Loader2,
   ArrowLeft,
 } from "lucide-react";
+import {
+  ADMIN_TRANSLATIONS,
+  type AdminLang,
+} from "@/lib/i18n/adminTranslations";
+import { FlagIcon } from "@/components/FlagIcons";
 import { ReservationsTab } from "./ReservationsTab";
 import { FleetTab } from "./FleetTab";
 import { GalleryTab } from "./GalleryTab";
 
 type PortalTab = "reservations" | "fleet" | "gallery";
+const ADMIN_LANG_STORAGE_KEY = "joy_portal_admin_lang";
 
 export function AdminDashboard() {
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [passwordConfigured, setPasswordConfigured] = useState(true);
 
+  const [adminLang, setAdminLang] = useState<AdminLang>("en");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [activeTab, setActiveTab] = useState<PortalTab>("reservations");
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(
+        ADMIN_LANG_STORAGE_KEY
+      ) as AdminLang | null;
+      if (saved === "en" || saved === "ar") {
+        setAdminLang(saved);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const toggleAdminLang = () => {
+    const next: AdminLang = adminLang === "en" ? "ar" : "en";
+    setAdminLang(next);
+    try {
+      window.localStorage.setItem(ADMIN_LANG_STORAGE_KEY, next);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const t = ADMIN_TRANSLATIONS[adminLang];
 
   useEffect(() => {
     fetch("/api/admin-auth")
@@ -56,13 +88,13 @@ export function AdminDashboard() {
         error?: string;
       };
       if (!res.ok || !data.authenticated) {
-        setAuthError(data.error || "Invalid password.");
+        setAuthError(data.error || t.gate.invalidPassword);
         return;
       }
       setAuthenticated(true);
       setPassword("");
     } catch {
-      setAuthError("Unable to verify password. Please try again.");
+      setAuthError(t.gate.verifyError);
     } finally {
       setSubmitting(false);
     }
@@ -85,9 +117,21 @@ export function AdminDashboard() {
   if (!authenticated) {
     return (
       <div
-        dir="ltr"
-        className="flex min-h-screen flex-col items-center justify-center bg-[#1D1D1B] px-4 py-12 text-white"
+        dir={t.dir}
+        lang={adminLang}
+        className="relative flex min-h-screen flex-col items-center justify-center bg-[#1D1D1B] px-4 py-12 text-white"
       >
+        {/* Top-End EN / AR Switcher */}
+        <button
+          id="admin-lang-toggle-gate"
+          type="button"
+          onClick={toggleAdminLang}
+          className="absolute end-4 top-4 inline-flex items-center gap-2 rounded-full border border-[#434343] bg-[#262623] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:border-[#FFBD00] cursor-pointer sm:end-6 sm:top-6"
+        >
+          <FlagIcon code={adminLang === "en" ? "ar" : "en"} />
+          <span>{adminLang === "en" ? "العربية" : "English"}</span>
+        </button>
+
         <div className="w-full max-w-md rounded-3xl border border-[#434343] bg-[#262623] p-7 shadow-2xl sm:p-8 animate-fade-up">
           <div className="mb-6 flex flex-col items-center text-center">
             <div className="mb-4">
@@ -101,18 +145,14 @@ export function AdminDashboard() {
               <Lock className="h-4 w-4" />
             </div>
             <h1 className="text-xl font-extrabold text-white">
-              JOY Operations Portal
+              {t.gate.title}
             </h1>
-            <p className="mt-1 text-xs text-[#B5B5B0]">
-              Enter the portal password to manage reservations, fleet, and
-              gallery.
-            </p>
+            <p className="mt-1 text-xs text-[#B5B5B0]">{t.gate.subtitle}</p>
           </div>
 
           {!passwordConfigured && (
             <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
-              <code>ADMIN_PASSWORD</code> is not set in environment variables.
-              Configure it in <code>.env.local</code> or Vercel Project Settings.
+              {t.gate.envMissing}
             </div>
           )}
 
@@ -128,7 +168,7 @@ export function AdminDashboard() {
                 htmlFor="portal-password"
                 className="mb-1.5 block text-xs font-semibold text-[#D4D4CF]"
               >
-                Portal Password
+                {t.gate.passwordLabel}
               </label>
               <input
                 id="portal-password"
@@ -137,7 +177,7 @@ export function AdminDashboard() {
                 autoFocus
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
+                placeholder={t.gate.passwordPlaceholder}
                 className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-4 py-3 text-sm text-white placeholder-[#7a7a75] focus:border-[#FFBD00] focus:outline-none"
               />
             </div>
@@ -153,7 +193,7 @@ export function AdminDashboard() {
               ) : (
                 <Lock className="h-4 w-4" />
               )}
-              <span>Unlock Portal</span>
+              <span>{t.gate.unlockBtn}</span>
             </button>
           </form>
 
@@ -162,8 +202,10 @@ export function AdminDashboard() {
               href="/"
               className="inline-flex items-center gap-1.5 text-xs font-medium text-[#B5B5B0] hover:text-[#FFBD00]"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Return to Public Site</span>
+              <ArrowLeft
+                className={`h-3.5 w-3.5 ${t.dir === "rtl" ? "rotate-180" : ""}`}
+              />
+              <span>{t.gate.backToSite}</span>
             </Link>
           </div>
         </div>
@@ -171,18 +213,18 @@ export function AdminDashboard() {
     );
   }
 
-  /* UNLOCKED 3-TAB ADMIN DASHBOARD */
+  /* UNLOCKED 3-TAB BILINGUAL ADMIN DASHBOARD */
   const tabs: { key: PortalTab; label: string; icon: React.ElementType }[] = [
-    { key: "reservations", label: "Reservations", icon: CalendarClock },
-    { key: "fleet", label: "Fleet Management", icon: Car },
-    { key: "gallery", label: "Overview Gallery", icon: Images },
+    { key: "reservations", label: t.tabs.reservations, icon: CalendarClock },
+    { key: "fleet", label: t.tabs.fleet, icon: Car },
+    { key: "gallery", label: t.tabs.gallery, icon: Images },
   ];
 
   return (
-    <div dir="ltr" className="min-h-screen bg-[#1D1D1B] text-white">
+    <div dir={t.dir} lang={adminLang} className="min-h-screen bg-[#1D1D1B] text-white">
       {/* Top Portal Header */}
       <header className="sticky top-0 z-30 border-b border-[#434343] bg-[#1D1D1B]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <Link href="/" className="flex items-center">
               <img
@@ -193,29 +235,41 @@ export function AdminDashboard() {
             </Link>
             <div>
               <h1 className="text-sm font-extrabold tracking-wide text-white uppercase">
-                JOY Portal
+                {t.header.portalTitle}
               </h1>
               <p className="text-[10px] font-semibold tracking-[0.18em] text-[#FFBD00] uppercase">
-                Admin Dashboard
+                {t.header.portalSubtitle}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            {/* Bilingual EN / AR Toggle */}
+            <button
+              id="admin-lang-toggle"
+              type="button"
+              onClick={toggleAdminLang}
+              className="inline-flex items-center gap-2 rounded-full border border-[#434343] bg-[#262623] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-[#FFBD00] cursor-pointer"
+            >
+              <FlagIcon code={adminLang === "en" ? "ar" : "en"} />
+              <span>{adminLang === "en" ? "العربية" : "English"}</span>
+            </button>
+
             <Link
               href="/"
               className="hidden rounded-full border border-[#434343] px-4 py-1.5 text-xs font-semibold text-white/80 hover:border-[#FFBD00] hover:text-white sm:inline-flex"
             >
-              View Public Site
+              {t.header.viewPublicSite}
             </Link>
+
             <button
               id="portal-logout-btn"
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#434343] bg-[#262623] px-4 py-1.5 text-xs font-semibold text-white hover:border-red-500/70 hover:text-red-300 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#434343] bg-[#262623] px-3.5 py-1.5 text-xs font-semibold text-white hover:border-red-500/70 hover:text-red-300 cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span>Logout</span>
+              <span className="hidden sm:inline">{t.header.logout}</span>
             </button>
           </div>
         </div>
@@ -246,9 +300,9 @@ export function AdminDashboard() {
           })}
         </div>
 
-        {activeTab === "reservations" && <ReservationsTab />}
-        {activeTab === "fleet" && <FleetTab />}
-        {activeTab === "gallery" && <GalleryTab />}
+        {activeTab === "reservations" && <ReservationsTab t={t} />}
+        {activeTab === "fleet" && <FleetTab t={t} />}
+        {activeTab === "gallery" && <GalleryTab t={t} />}
       </main>
     </div>
   );

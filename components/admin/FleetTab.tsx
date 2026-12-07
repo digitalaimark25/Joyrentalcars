@@ -29,6 +29,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import type { Car, FuelType, TransmissionType } from "@/lib/types";
+import type { AdminTranslations } from "@/lib/i18n/adminTranslations";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
 import { SEED_CARS } from "@/lib/seed-data";
 import { uploadToVercelBlob } from "./uploadHelper";
@@ -83,7 +84,11 @@ const EMPTY_FORM: CarFormState = {
   sortOrder: 10,
 };
 
-export function FleetTab() {
+interface FleetTabProps {
+  t: AdminTranslations;
+}
+
+export function FleetTab({ t }: FleetTabProps) {
   const [cars, setCars] = useState<Car[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -161,7 +166,6 @@ export function FleetTab() {
     setSpinProgress(null);
   };
 
-  // Automatic Walk-Around Video -> 36 WebP Frames -> Parallel Vercel Blob Upload
   const handleWalkAroundVideo = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -211,7 +215,6 @@ export function FleetTab() {
     }
   };
 
-  // Batch 360° Photos -> Natural Filename Sort -> WebP Compression -> Parallel Upload
   const handleBatchSpinPhotos = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -303,9 +306,7 @@ export function FleetTab() {
     if (!db) return;
     const resolvedCover = form.coverImage.trim() || form.spinFrames[0] || "";
     if (!form.name.trim() || !form.brand.trim() || !resolvedCover) {
-      setFeedback(
-        "Vehicle name, brand, and either a 360° video/photos or cover photo are required."
-      );
+      setFeedback(t.fleet.requiredError);
       return;
     }
 
@@ -374,7 +375,7 @@ export function FleetTab() {
 
   const handleDelete = async (car: Car) => {
     if (!db) return;
-    if (!window.confirm(`Delete "${car.name}" from Firestore?`)) return;
+    if (!window.confirm(t.fleet.deleteConfirm(car.name))) return;
     try {
       await deleteDoc(doc(db, "cars", car.id));
     } catch (err) {
@@ -407,11 +408,9 @@ export function FleetTab() {
     return (
       <div className="rounded-2xl border border-[#434343] bg-[#262623] p-8 text-center">
         <p className="text-sm font-semibold text-[#FFBD00]">
-          Firestore is not configured yet.
+          {t.common.firestoreNotConfigured}
         </p>
-        <p className="mt-2 text-xs text-[#B5B5B0]">
-          Add your NEXT_PUBLIC_FIREBASE_* variables to manage the live fleet.
-        </p>
+        <p className="mt-2 text-xs text-[#B5B5B0]">{t.common.firestoreHint}</p>
       </div>
     );
   }
@@ -422,10 +421,10 @@ export function FleetTab() {
 
   const spinProgressLabel = spinProgress
     ? spinProgress.stage === "extracting"
-      ? `Generating 360° view: ${spinProgress.current}/${spinProgress.total} frames...`
+      ? t.fleet.extractingLabel(spinProgress.current, spinProgress.total)
       : spinProgress.stage === "compressing"
-        ? `Optimizing 360° photos: ${spinProgress.current}/${spinProgress.total} frames...`
-        : `Uploading 360° frames to cloud: ${spinProgress.current}/${spinProgress.total}...`
+        ? t.fleet.compressingLabel(spinProgress.current, spinProgress.total)
+        : t.fleet.uploadingLabel(spinProgress.current, spinProgress.total)
     : "";
 
   return (
@@ -434,12 +433,9 @@ export function FleetTab() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-white">
-            Fleet Vehicles ({cars.length})
+            {t.fleet.title} ({cars.length})
           </h2>
-          <p className="text-xs text-[#B5B5B0]">
-            Upload a 360° walk-around video or batch photos to auto-generate a
-            60fps interactive showroom turntable.
-          </p>
+          <p className="text-xs text-[#B5B5B0]">{t.fleet.subtitle}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {cars.length === 0 && (
@@ -454,7 +450,7 @@ export function FleetTab() {
               ) : (
                 <Sparkles className="h-3.5 w-3.5" />
               )}
-              <span>Seed 6 Sample Cars</span>
+              <span>{t.fleet.seedBtn}</span>
             </button>
           )}
           <button
@@ -463,7 +459,7 @@ export function FleetTab() {
             className="inline-flex items-center gap-2 rounded-full bg-[#FFBD00] px-5 py-2.5 text-xs font-bold text-[#1D1D1B] hover:bg-[#e5aa00] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            <span>Add Vehicle</span>
+            <span>{t.fleet.addBtn}</span>
           </button>
         </div>
       </div>
@@ -479,7 +475,7 @@ export function FleetTab() {
         <div className="rounded-2xl border border-[#FFBD00]/50 bg-[#262623] p-5 sm:p-6">
           <div className="mb-5 flex items-center justify-between border-b border-[#434343] pb-3">
             <h3 className="text-base font-bold text-white">
-              {editingId ? "Edit Vehicle" : "Add New Vehicle"}
+              {editingId ? t.fleet.editModalTitle : t.fleet.addModalTitle}
             </h3>
             <button
               type="button"
@@ -495,7 +491,7 @@ export function FleetTab() {
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
-                  Vehicle Name *
+                  {t.fleet.nameLabel}
                 </label>
                 <input
                   type="text"
@@ -508,7 +504,7 @@ export function FleetTab() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
-                  Brand *
+                  {t.fleet.brandLabel}
                 </label>
                 <input
                   type="text"
@@ -521,7 +517,7 @@ export function FleetTab() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
-                  Category *
+                  {t.fleet.categoryLabel}
                 </label>
                 <input
                   type="text"
@@ -540,7 +536,7 @@ export function FleetTab() {
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
-                  Year
+                  {t.fleet.yearLabel}
                 </label>
                 <input
                   type="number"
@@ -555,7 +551,7 @@ export function FleetTab() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
-                  Passengers
+                  {t.fleet.passengersLabel}
                 </label>
                 <input
                   type="number"
@@ -570,7 +566,7 @@ export function FleetTab() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
-                  Luggage
+                  {t.fleet.luggageLabel}
                 </label>
                 <input
                   type="number"
@@ -585,7 +581,7 @@ export function FleetTab() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
-                  Transmission
+                  {t.fleet.transmissionLabel}
                 </label>
                 <select
                   value={form.transmission}
@@ -597,13 +593,13 @@ export function FleetTab() {
                   }
                   className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
                 >
-                  <option value="Automatic">Automatic</option>
-                  <option value="Manual">Manual</option>
+                  <option value="Automatic">{t.fleet.automatic}</option>
+                  <option value="Manual">{t.fleet.manual}</option>
                 </select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
-                  Fuel Type
+                  {t.fleet.fuelLabel}
                 </label>
                 <select
                   value={form.fuelType}
@@ -612,10 +608,10 @@ export function FleetTab() {
                   }
                   className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
                 >
-                  <option value="Petrol">Petrol</option>
-                  <option value="Hybrid">Hybrid</option>
-                  <option value="Diesel">Diesel</option>
-                  <option value="Electric">Electric</option>
+                  <option value="Petrol">{t.fleet.petrol}</option>
+                  <option value="Hybrid">{t.fleet.hybrid}</option>
+                  <option value="Diesel">{t.fleet.diesel}</option>
+                  <option value="Electric">{t.fleet.electric}</option>
                 </select>
               </div>
             </div>
@@ -623,10 +619,10 @@ export function FleetTab() {
             {/* Toggles */}
             <div className="flex flex-wrap gap-4 pt-1">
               {[
-                { key: "hasAC", label: "Climate Control (AC)" },
-                { key: "hasWifi", label: "Onboard Wi-Fi" },
-                { key: "hasChauffeur", label: "Chauffeur Available" },
-                { key: "visible", label: "Visible on Public Catalogue" },
+                { key: "hasAC", label: t.fleet.toggleAC },
+                { key: "hasWifi", label: t.fleet.toggleWifi },
+                { key: "hasChauffeur", label: t.fleet.toggleChauffeur },
+                { key: "visible", label: t.fleet.toggleVisible },
               ].map((toggle) => (
                 <label
                   key={toggle.key}
@@ -649,7 +645,7 @@ export function FleetTab() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
-                  Key Features (comma-separated)
+                  {t.fleet.featuresLabel}
                 </label>
                 <input
                   type="text"
@@ -662,7 +658,7 @@ export function FleetTab() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
-                  Description
+                  {t.fleet.descriptionLabel}
                 </label>
                 <input
                   type="text"
@@ -675,29 +671,28 @@ export function FleetTab() {
               </div>
             </div>
 
-            {/* AUTOMATIC 360° TURNTABLE GENERATOR (Walk-Around Video OR Batch Photos) */}
+            {/* AUTOMATIC 360° TURNTABLE GENERATOR */}
             <div className="space-y-4 rounded-2xl border border-[#FFBD00]/40 bg-[#1D1D1B] p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="flex items-center gap-2 text-sm font-bold text-[#FFBD00]">
                     <RotateCw className="h-4 w-4" />
-                    <span>Automatic 360° Showroom Turntable</span>
+                    <span>{t.fleet.spinTitle}</span>
                   </h4>
                   <p className="mt-0.5 text-xs text-[#B5B5B0]">
-                    Record a smooth walk-around video on your phone (or upload a
-                    batch of photos). We automatically extract & compress 36
-                    lightweight WebP frames and set the cover photo.
+                    {t.fleet.spinDesc}
                   </p>
                 </div>
                 {form.spinFrames.length > 0 && (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300 ring-1 ring-emerald-500/40">
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    <span>{form.spinFrames.length} frames ready</span>
+                    <span>
+                      {form.spinFrames.length} {t.fleet.framesReady}
+                    </span>
                   </span>
                 )}
               </div>
 
-              {/* Dual Upload Buttons: Video + Batch Photos */}
               <div className="grid gap-3 sm:grid-cols-2">
                 <label
                   className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center transition-colors ${
@@ -711,10 +706,10 @@ export function FleetTab() {
                   </div>
                   <div>
                     <p className="text-xs font-bold text-white sm:text-sm">
-                      360° Walk-Around Video
+                      {t.fleet.videoTitle}
                     </p>
                     <p className="mt-0.5 text-[11px] text-[#B5B5B0]">
-                      .MP4, .MOV, .WEBM → auto-extracts 36 WebP frames
+                      {t.fleet.videoSub}
                     </p>
                   </div>
                   <input
@@ -738,10 +733,10 @@ export function FleetTab() {
                   </div>
                   <div>
                     <p className="text-xs font-bold text-white sm:text-sm">
-                      Batch 360° Photos
+                      {t.fleet.batchTitle}
                     </p>
                     <p className="mt-0.5 text-[11px] text-[#B5B5B0]">
-                      Select multiple photos → auto-sorted & WebP compressed
+                      {t.fleet.batchSub}
                     </p>
                   </div>
                   <input
@@ -755,7 +750,6 @@ export function FleetTab() {
                 </label>
               </div>
 
-              {/* Live Progress Bar */}
               {spinProgress && (
                 <div className="space-y-2 rounded-xl border border-[#434343] bg-[#262623] p-3.5">
                   <div className="flex items-center justify-between text-xs">
@@ -776,19 +770,18 @@ export function FleetTab() {
                 </div>
               )}
 
-              {/* Generated Spin Frames Preview Strip */}
               {form.spinFrames.length > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="font-semibold text-[#B5B5B0]">
-                      Preview of extracted 360° frames (Frame 1 = Cover Photo)
+                      {t.fleet.previewHint}
                     </span>
                     <button
                       type="button"
                       onClick={() => setForm({ ...form, spinFrames: [] })}
                       className="font-semibold text-red-400 hover:underline cursor-pointer"
                     >
-                      Clear 360° frames
+                      {t.fleet.clearFrames}
                     </button>
                   </div>
                   <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -810,19 +803,20 @@ export function FleetTab() {
               )}
             </div>
 
-            {/* Cover Photo Override & Optional .GLB 3D Model */}
+            {/* Cover Photo Override & Optional .GLB */}
             <div className="grid gap-4 rounded-xl border border-[#434343] bg-[#1D1D1B] p-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-[#FFBD00]">
-                  Cover Photo * (Auto-filled from Frame 1)
+                  {t.fleet.coverLabel}
                 </label>
                 <input
                   type="text"
+                  dir="ltr"
                   value={form.coverImage}
                   onChange={(e) =>
                     setForm({ ...form, coverImage: e.target.value })
                   }
-                  placeholder="https://... or upload below"
+                  placeholder={t.fleet.coverPlaceholder}
                   className="mb-2 w-full rounded-lg border border-[#434343] bg-[#262623] px-3 py-2 text-xs text-white focus:border-[#FFBD00] focus:outline-none"
                 />
                 <label className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[#434343] bg-[#262623] px-3 py-2 text-xs font-semibold text-white hover:border-[#FFBD00] cursor-pointer">
@@ -831,7 +825,7 @@ export function FleetTab() {
                   ) : (
                     <Upload className="h-3.5 w-3.5 text-[#FFBD00]" />
                   )}
-                  <span>Upload Custom Cover</span>
+                  <span>{t.fleet.uploadCover}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -844,10 +838,11 @@ export function FleetTab() {
 
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-[#FFBD00]">
-                  3D Model (.glb, Optional)
+                  {t.fleet.modelLabel}
                 </label>
                 <input
                   type="text"
+                  dir="ltr"
                   value={form.model3dUrl}
                   onChange={(e) =>
                     setForm({ ...form, model3dUrl: e.target.value })
@@ -861,7 +856,7 @@ export function FleetTab() {
                   ) : (
                     <Box className="h-3.5 w-3.5 text-[#FFBD00]" />
                   )}
-                  <span>Upload .GLB Model</span>
+                  <span>{t.fleet.uploadModel}</span>
                   <input
                     type="file"
                     accept=".glb"
@@ -879,7 +874,7 @@ export function FleetTab() {
                 onClick={() => setShowForm(false)}
                 className="rounded-full border border-[#434343] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#434343]/40 cursor-pointer"
               >
-                Cancel
+                {t.common.cancel}
               </button>
               <button
                 type="submit"
@@ -887,7 +882,7 @@ export function FleetTab() {
                 className="inline-flex items-center gap-2 rounded-full bg-[#FFBD00] px-6 py-2.5 text-xs font-bold text-[#1D1D1B] hover:bg-[#e5aa00] disabled:opacity-50 cursor-pointer"
               >
                 {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                <span>{editingId ? "Update Vehicle" : "Save Vehicle"}</span>
+                <span>{editingId ? t.fleet.updateBtn : t.fleet.saveBtn}</span>
               </button>
             </div>
           </form>
@@ -897,7 +892,7 @@ export function FleetTab() {
       {/* Fleet List */}
       {loading ? (
         <div className="rounded-2xl border border-[#434343] bg-[#262623] p-10 text-center text-sm text-[#B5B5B0]">
-          Loading fleet...
+          {t.fleet.loading}
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -939,8 +934,11 @@ export function FleetTab() {
                   <span className="text-xs text-[#B5B5B0]">{car.year}</span>
                 </div>
                 <p className="mt-1 text-xs text-[#B5B5B0]">
-                  {car.passengers} seats • {car.luggage} bags •{" "}
-                  {car.transmission}
+                  {car.passengers} {t.fleet.seatsUnit} • {car.luggage}{" "}
+                  {t.fleet.bagsUnit} •{" "}
+                  {car.transmission === "Automatic"
+                    ? t.fleet.automatic
+                    : t.fleet.manual}
                 </p>
 
                 <div className="mt-4 flex items-center justify-between border-t border-[#434343]/60 pt-3">
@@ -956,12 +954,12 @@ export function FleetTab() {
                     {car.visible === false ? (
                       <>
                         <EyeOff className="h-3.5 w-3.5" />
-                        <span>Hidden</span>
+                        <span>{t.fleet.hidden}</span>
                       </>
                     ) : (
                       <>
                         <Eye className="h-3.5 w-3.5" />
-                        <span>Visible</span>
+                        <span>{t.fleet.visible}</span>
                       </>
                     )}
                   </button>

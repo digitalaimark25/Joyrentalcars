@@ -19,6 +19,7 @@ import {
   Inbox,
 } from "lucide-react";
 import type { Reservation, ReservationStatus } from "@/lib/types";
+import type { AdminTranslations } from "@/lib/i18n/adminTranslations";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
 
 const STATUS_OPTIONS: ReservationStatus[] = [
@@ -35,7 +36,11 @@ const STATUS_STYLES: Record<ReservationStatus, string> = {
   cancelled: "bg-red-500/20 text-red-300 border-red-500/40",
 };
 
-export function ReservationsTab() {
+interface ReservationsTabProps {
+  t: AdminTranslations;
+}
+
+export function ReservationsTab({ t }: ReservationsTabProps) {
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [filter, setFilter] = useState<"all" | ReservationStatus>("all");
   const [loading, setLoading] = useState(true);
@@ -89,14 +94,17 @@ export function ReservationsTab() {
     };
   }, [reservations]);
 
-  const handleStatusChange = async (id: string, nextStatus: ReservationStatus) => {
+  const handleStatusChange = async (
+    id: string,
+    nextStatus: ReservationStatus
+  ) => {
     if (!db) return;
     setUpdatingId(id);
     try {
       await updateDoc(doc(db, "reservations", id), { status: nextStatus });
     } catch (err) {
       console.error("Failed to update reservation status:", err);
-      setError("Failed to update status. Check Firestore rules.");
+      setError(t.reservations.updateError);
     } finally {
       setUpdatingId(null);
     }
@@ -106,12 +114,9 @@ export function ReservationsTab() {
     return (
       <div className="rounded-2xl border border-[#434343] bg-[#262623] p-8 text-center">
         <p className="text-sm font-semibold text-[#FFBD00]">
-          Firestore is not configured yet.
+          {t.common.firestoreNotConfigured}
         </p>
-        <p className="mt-2 text-xs text-[#B5B5B0]">
-          Add your NEXT_PUBLIC_FIREBASE_* variables to .env.local or Vercel to
-          stream live reservations.
-        </p>
+        <p className="mt-2 text-xs text-[#B5B5B0]">{t.common.firestoreHint}</p>
       </div>
     );
   }
@@ -127,16 +132,18 @@ export function ReservationsTab() {
               key={status}
               type="button"
               onClick={() => setFilter(status)}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold capitalize transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                 active
                   ? "bg-[#FFBD00] text-[#1D1D1B]"
                   : "border border-[#434343] bg-[#262623] text-white/80 hover:border-[#FFBD00]/60"
               }`}
             >
-              <span>{status}</span>
+              <span>{t.reservations.statuses[status]}</span>
               <span
                 className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                  active ? "bg-[#1D1D1B]/15 text-[#1D1D1B]" : "bg-[#1D1D1B] text-[#B5B5B0]"
+                  active
+                    ? "bg-[#1D1D1B]/15 text-[#1D1D1B]"
+                    : "bg-[#1D1D1B] text-[#B5B5B0]"
                 }`}
               >
                 {counts[status]}
@@ -154,16 +161,16 @@ export function ReservationsTab() {
 
       {loading ? (
         <div className="rounded-2xl border border-[#434343] bg-[#262623] p-10 text-center text-sm text-[#B5B5B0]">
-          Listening for live reservations...
+          {t.reservations.listening}
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-[#434343] bg-[#262623] p-12 text-center">
           <Inbox className="mx-auto h-10 w-10 text-[#666660]" />
           <p className="mt-3 text-sm font-semibold text-white">
-            No reservations in this view
+            {t.reservations.emptyTitle}
           </p>
           <p className="mt-1 text-xs text-[#B5B5B0]">
-            New inquiries submitted on the public site appear here instantly.
+            {t.reservations.emptySubtitle}
           </p>
         </div>
       ) : (
@@ -182,15 +189,15 @@ export function ReservationsTab() {
                 className="rounded-2xl border border-[#434343] bg-[#262623] p-5 transition-colors hover:border-[#FFBD00]/50"
               >
                 <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-                  {/* Left: Client & Vehicle Details */}
+                  {/* Client & Vehicle Details */}
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
                           STATUS_STYLES[res.status] || STATUS_STYLES.new
                         }`}
                       >
-                        {res.status}
+                        {t.reservations.statuses[res.status] || res.status}
                       </span>
                       <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#FFBD00]">
                         <CarIcon className="h-4 w-4" />
@@ -208,11 +215,11 @@ export function ReservationsTab() {
                         {res.fullName}
                       </h3>
                       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#D4D4CF]">
-                        <span className="inline-flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1.5" dir="ltr">
                           <Phone className="h-3.5 w-3.5 text-[#FFBD00]" />
                           {res.fullPhone || res.phone}
                         </span>
-                        <span className="inline-flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1.5" dir="ltr">
                           <Mail className="h-3.5 w-3.5 text-[#FFBD00]" />
                           {res.email}
                         </span>
@@ -223,8 +230,10 @@ export function ReservationsTab() {
                       <div className="flex items-start gap-2 rounded-xl bg-[#1D1D1B] px-3 py-2">
                         <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FFBD00]" />
                         <div>
-                          <span className="text-[#8a8a85]">Dates: </span>
-                          <span className="font-semibold text-white">
+                          <span className="text-[#8a8a85]">
+                            {t.reservations.datesLabel}{" "}
+                          </span>
+                          <span className="font-semibold text-white" dir="ltr">
                             {res.pickupDate} → {res.returnDate}
                           </span>
                         </div>
@@ -232,7 +241,9 @@ export function ReservationsTab() {
                       <div className="flex items-start gap-2 rounded-xl bg-[#1D1D1B] px-3 py-2">
                         <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FFBD00]" />
                         <div>
-                          <span className="text-[#8a8a85]">Pick-up: </span>
+                          <span className="text-[#8a8a85]">
+                            {t.reservations.pickupLabel}{" "}
+                          </span>
                           <span className="font-semibold text-white">
                             {res.pickupLocation}
                           </span>
@@ -243,14 +254,14 @@ export function ReservationsTab() {
                     {res.destination && (
                       <p className="rounded-xl bg-[#1D1D1B] px-3 py-2 text-xs text-[#D4D4CF]">
                         <span className="font-semibold text-[#FFBD00]">
-                          Trip Plan:{" "}
+                          {t.reservations.tripPlanLabel}{" "}
                         </span>
                         {res.destination}
                       </p>
                     )}
                   </div>
 
-                  {/* Right: Inline Status Selector & One-Tap Actions */}
+                  {/* Inline Status Selector & One-Tap Actions */}
                   <div className="flex flex-col gap-2.5 sm:flex-row lg:w-56 lg:flex-col">
                     <select
                       aria-label={`Update status for ${res.fullName}`}
@@ -262,11 +273,12 @@ export function ReservationsTab() {
                           e.target.value as ReservationStatus
                         )
                       }
-                      className="rounded-xl border border-[#434343] bg-[#1D1D1B] px-3 py-2.5 text-xs font-semibold capitalize text-white focus:border-[#FFBD00] focus:outline-none"
+                      className="rounded-xl border border-[#434343] bg-[#1D1D1B] px-3 py-2.5 text-xs font-semibold text-white focus:border-[#FFBD00] focus:outline-none"
                     >
                       {STATUS_OPTIONS.map((opt) => (
                         <option key={opt} value={opt}>
-                          Status: {opt}
+                          {t.reservations.statusPrefix}{" "}
+                          {t.reservations.statuses[opt]}
                         </option>
                       ))}
                     </select>
@@ -279,14 +291,14 @@ export function ReservationsTab() {
                         className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white transition-colors hover:bg-emerald-500"
                       >
                         <MessageCircle className="h-3.5 w-3.5" />
-                        <span>WhatsApp</span>
+                        <span>{t.reservations.whatsapp}</span>
                       </a>
                       <a
                         href={telHref}
                         className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFBD00] px-3 py-2.5 text-xs font-bold text-[#1D1D1B] transition-colors hover:bg-[#e5aa00]"
                       >
                         <Phone className="h-3.5 w-3.5" />
-                        <span>Call</span>
+                        <span>{t.reservations.call}</span>
                       </a>
                     </div>
                   </div>
