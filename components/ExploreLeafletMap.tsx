@@ -32,8 +32,8 @@ interface ExploreLeafletMapProps {
   onMapReady?: (controller: LeafletMapController | null) => void;
 }
 
-const DEFAULT_CENTER: [number, number] = [30.03, 31.2];
-const DEFAULT_ZOOM = 11;
+const DEFAULT_CENTER: [number, number] = [30.025, 31.215];
+const DEFAULT_ZOOM = 12;
 const DOWNTOWN_CAIRO: [number, number] = [30.0444, 31.2357];
 
 function escapeHtml(text: string): string {
@@ -101,15 +101,10 @@ export default function ExploreLeafletMap({
       preferCanvas: true,
     });
 
-    // CartoDB Dark Matter real geographic tiles (free, no API key)
-    L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-      {
-        subdomains: "abcd",
-        maxZoom: 19,
-        detectRetina: true,
-      }
-    ).addTo(map);
+    // 100% Free Standard OpenStreetMap Tiles (Zero API Key Required)
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+    }).addTo(map);
 
     const routeGroup = L.layerGroup().addTo(map);
     const markersGroup = L.layerGroup().addTo(map);
@@ -162,15 +157,15 @@ export default function ExploreLeafletMap({
       const iconSvg = getCategorySvg(landmark.category);
 
       const html = `
-        <div class="joy-marker-wrap ${isSelected ? "is-selected" : ""}" data-pos="${landmark.labelPosition}">
+        <div class="joy-marker-wrap ${isSelected ? "is-selected" : ""}">
           <div class="joy-marker-card" dir="${dir}">
             <img
               src="${escapeHtml(landmark.images[0].src)}"
               alt="${escapeHtml(copy.shortName)}"
-              style="width:36px;height:28px;border-radius:7px;object-fit:cover;flex-shrink:0;border:1px solid rgba(255,255,255,0.16);"
+              style="width:38px;height:30px;border-radius:7px;object-fit:cover;flex-shrink:0;border:1px solid rgba(255,255,255,0.16);"
             />
             <div style="min-width:0;text-align:start;">
-              <div style="font-size:11px;font-weight:700;color:#ffffff;line-height:1.2;max-width:128px;overflow:hidden;text-overflow:ellipsis;">
+              <div style="font-size:11px;font-weight:700;color:#ffffff;line-height:1.2;max-width:140px;overflow:hidden;text-overflow:ellipsis;">
                 ${escapeHtml(copy.shortName)}
               </div>
               <div style="font-size:10px;font-weight:600;color:#FFBD00;line-height:1.25;margin-top:1px;">
@@ -184,6 +179,9 @@ export default function ExploreLeafletMap({
               ${iconSvg}
             </span>
           </div>
+          <div class="joy-marker-pill" dir="${dir}">
+            ${escapeHtml(copy.shortName)}
+          </div>
         </div>
       `;
 
@@ -196,8 +194,9 @@ export default function ExploreLeafletMap({
 
       const marker = L.marker([landmark.lat, landmark.lng], {
         icon,
-        zIndexOffset: isSelected ? 1000 : 100,
+        zIndexOffset: isSelected ? 1200 : 100,
         riseOnHover: true,
+        riseOffset: 1500,
       });
 
       marker.on("click", () => {
