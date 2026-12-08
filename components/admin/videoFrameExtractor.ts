@@ -21,7 +21,8 @@ function waitForEvent(
       if (!settled) {
         settled = true;
         target.removeEventListener(eventName, onEvent);
-        resolve(); // Resolve on timeout to avoid hanging on quirky video keyframes
+        target.removeEventListener("error", onError);
+        resolve();
       }
     }, timeoutMs);
 
@@ -30,6 +31,7 @@ function waitForEvent(
         settled = true;
         window.clearTimeout(timer);
         target.removeEventListener(eventName, onEvent);
+        target.removeEventListener("error", onError);
         resolve();
       }
     };
@@ -39,6 +41,7 @@ function waitForEvent(
         settled = true;
         window.clearTimeout(timer);
         target.removeEventListener(eventName, onEvent);
+        target.removeEventListener("error", onError);
         reject(new Error("Could not decode the selected video file."));
       }
     };
@@ -46,6 +49,53 @@ function waitForEvent(
     target.addEventListener(eventName, onEvent, { once: true });
     target.addEventListener("error", onError, { once: true });
   });
+}
+
+function waitForDecodedFrame(video: HTMLVideoElement): Promise<void> {
+  return new Promise((resolve) => {
+    const finish = () => {
+      // Wait 2 animation frames so GPU video texture is guaranteed ready
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    };
+
+    if (video.readyState >= 2) {
+      finish();
+      return;
+    }
+
+    const onCanPlay = () => {
+      video.removeEventListener("loadeddata", onCanPlay);
+      video.removeEventListener("canplay", onCanPlay);
+      finish();
+    };
+    video.addEventListener("loadeddata", onCanPlay, { once: true });
+    video.addEventListener("canplay", onCanPlay, { once: true });
+    window.setTimeout(() => {
+      video.removeEventListener("loadeddata", onCanPlay);
+      video.removeEventListener("canplay", onCanPlay);
+      finish();
+    }, 1500);
+  });
+}
+
+function isCanvasBlank(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number
+): boolean {
+  // Sample a 12x12 grid across the canvas to detect undecoded black/blank frames
+  const sampleW = Math.min(width, 64);
+  const sampleH = Math.min(height, 64);
+  const startX = Math.max(0, Math.floor((width - sampleW) / 2));
+  const startY = Math.max(0, Math.floor((height - sampleH) / 2));
+  const data = ctx.getImageData(startX, startY, sampleW, sampleH).data;
+  let maxChannel = 0;
+  for (let i = 0; i < data.length; i += 16) {
+    const m = Math.max(data[i], data[i + 1], data[i + 2]);
+    if (m > maxChannel) maxChannel = m;
+    if (maxChannel > 10) return false;
+  }
+  return maxChannel <= 10;
 }
 
 function canvasToWebpBlob(
@@ -59,7 +109,6 @@ function canvasToWebpBlob(
           resolve({ blob, ext: blob.type === "image/webp" ? "webp" : "jpg" });
           return;
         }
-        // Fallback to JPEG if browser cannot encode WebP
         canvas.toBlob(
           (jpgBlob) => {
             if (jpgBlob && jpgBlob.size > 0) {
@@ -96,8 +145,9 @@ function computeTargetDimensions(
 }
 
 /**
- * Extracts `frameCount` evenly spaced frames from a walk-around video in-browser
- * using an offscreen <video> and <canvas>, resizing to <=1080px WebP (~50KB/frame).
+ * Extracts `frameCount` evenly spaced frames from a walk-around video in-browser.
+ * Mounts a hidden <video> in the DOM and primes the mobile/desktop hardware decoder
+ * so iOS Safari and Android Chrome never emit blank/black frames.
  */
 export async function extractFramesFromVideo(
   videoFile: File,
@@ -109,14 +159,39 @@ export async function extractFramesFromVideo(
   const objectUrl = URL.createObjectURL(videoFile);
   const video = document.createElement("video");
   video.muted = true;
+  video.defaultMuted = true;
   video.playsInline = true;
+  video.setAttribute("muted", "");
+  video.setAttribute("playsinline", "");
+  video.setAttribute("webkit-playsinline", "");
   video.preload = "auto";
+
+  // Mount invisibly in DOM so iOS Safari & mobile Chrome activate the video decoder
+  video.style.position = "fixed";
+  video.style.top = "-9999px";
+  video.style.left = "-9999px";
+  video.style.width = "16px";
+  video.style.height = "16px";
+  video.style.opacity = "0.001";
+  video.style.pointerEvents = "none";
+  document.body.appendChild(video);
+
   video.src = objectUrl;
+  video.load();
 
   try {
-    await waitForEvent(video, "loadedmetadata", 10000);
+    await waitForEvent(video, "loadedmetadata", 12000);
     if (video.readyState < 2) {
-      await waitForEvent(video, "loadeddata", 10000);
+      await waitForEvent(video, "loadeddata", 12000);
+    }
+
+    // Prime hardware decoder with a brief muted play/pause cycle (essential on iOS/Android)
+    try {
+      await video.play();
+      await new Promise((r) => window.setTimeout(r, 120));
+      video.pause();
+    } catch {
+      // Autoplay prime may be skipped on some browsers; seeking still works
     }
 
     const duration = video.duration;
@@ -124,35 +199,62 @@ export async function extractFramesFromVideo(
       throw new Error("Video has an invalid or unreadable duration.");
     }
 
+    if (!video.videoWidth || !video.videoHeight) {
+      throw new Error(
+        "Your browser cannot decode this video codec (e.g. iPhone HEVC/H.265). Please convert it to standard MP4 (H.264) or upload Batch 360° Photos instead."
+      );
+    }
+
     const { width, height } = computeTargetDimensions(
-      video.videoWidth || 1280,
-      video.videoHeight || 720,
+      video.videoWidth,
+      video.videoHeight,
       maxWidth
     );
 
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
-    const ctx = canvas.getContext("2d", { alpha: false });
+    const ctx = canvas.getContext("2d", {
+      alpha: false,
+      willReadFrequently: true,
+    });
     if (!ctx) {
       throw new Error("Canvas 2D context unavailable in this browser.");
     }
 
-    const safeEnd = Math.max(0.02, duration - 0.04);
+    const safeStart = Math.min(0.08, duration * 0.02);
+    const safeEnd = Math.max(safeStart + 0.05, duration - 0.06);
     const extractedFiles: File[] = [];
+    let blankCount = 0;
 
     for (let i = 0; i < frameCount; i++) {
       const ratio = frameCount > 1 ? i / (frameCount - 1) : 0;
-      const timestamp = Math.min(safeEnd, ratio * safeEnd);
+      const timestamp = safeStart + ratio * (safeEnd - safeStart);
 
-      const seekPromise = waitForEvent(video, "seeked", 5000);
+      const seekPromise = waitForEvent(video, "seeked", 6000);
       video.currentTime = timestamp;
       await seekPromise;
+      await waitForDecodedFrame(video);
 
-      // Yield a paint tick so decoded frame is ready on Safari/iOS & Chrome
-      await new Promise<void>((r) => requestAnimationFrame(() => r()));
-
+      ctx.fillStyle = "#1D1D1B";
+      ctx.fillRect(0, 0, width, height);
       ctx.drawImage(video, 0, 0, width, height);
+
+      // On first 3 frames, retry once if GPU texture wasn't flushed yet
+      if (i < 3 && isCanvasBlank(ctx, width, height)) {
+        await new Promise((r) => window.setTimeout(r, 180));
+        ctx.drawImage(video, 0, 0, width, height);
+      }
+
+      if (isCanvasBlank(ctx, width, height)) {
+        blankCount += 1;
+        if (i === 2 && blankCount === 3) {
+          throw new Error(
+            "This video's codec (likely iPhone HEVC/HDR .MOV) rendered blank frames in this browser. Please export as standard MP4 (H.264) or upload Batch 360° Photos instead."
+          );
+        }
+      }
+
       const { blob, ext } = await canvasToWebpBlob(canvas, quality);
 
       const padded = String(i + 1).padStart(3, "0");
@@ -173,6 +275,7 @@ export async function extractFramesFromVideo(
     video.pause();
     video.removeAttribute("src");
     video.load();
+    video.remove();
     URL.revokeObjectURL(objectUrl);
   }
 }

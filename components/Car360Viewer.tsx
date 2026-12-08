@@ -158,12 +158,18 @@ export function Car360Viewer({
 
       const safeIdx =
         ((Math.round(frameFloat) % frameCount) + frameCount) % frameCount;
-      const img = imagesRef.current[safeIdx] || imagesRef.current[0];
+      const candidate =
+        imagesRef.current[safeIdx] ||
+        imagesRef.current[0] ||
+        imagesRef.current.find((el) => el && el.complete && el.naturalWidth > 0);
 
+      if (!candidate || !candidate.complete || candidate.naturalWidth === 0) {
+        return;
+      }
+
+      const img = candidate;
       ctx.fillStyle = "#1D1D1B";
       ctx.fillRect(0, 0, targetW, targetH);
-
-      if (!img || !img.complete || img.naturalWidth === 0) return;
 
       const imgRatio = img.naturalWidth / img.naturalHeight;
       const canvasRatio = targetW / targetH;
