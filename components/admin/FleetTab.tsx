@@ -31,6 +31,7 @@ import {
   inferCarBodyType,
   type Car,
   type CarBodyType,
+  type CatalogueCategory,
   type FuelType,
   type TransmissionType,
 } from "@/lib/types";
@@ -43,6 +44,7 @@ interface CarFormState {
   name: string;
   brand: string;
   category: string;
+  catalogueCategory: CatalogueCategory;
   year: number;
   passengers: number;
   luggage: number;
@@ -66,6 +68,7 @@ const EMPTY_FORM: CarFormState = {
   name: "",
   brand: "",
   category: "Luxury Sedan",
+  catalogueCategory: "tourism_events",
   year: 2025,
   passengers: 4,
   luggage: 3,
@@ -141,6 +144,7 @@ export function FleetTab({ t }: FleetTabProps) {
       name: car.name,
       brand: car.brand,
       category: car.category,
+      catalogueCategory: car.catalogueCategory || "tourism_events",
       year: car.year,
       passengers: car.passengers,
       luggage: car.luggage,
@@ -260,6 +264,7 @@ export function FleetTab({ t }: FleetTabProps) {
         name: form.name.trim(),
         brand: form.brand.trim(),
         category: form.category.trim() || "Luxury Sedan",
+        catalogueCategory: form.catalogueCategory,
         year: Number(form.year) || 2025,
         passengers: Number(form.passengers) || 4,
         luggage: Number(form.luggage) || 3,
@@ -415,7 +420,7 @@ export function FleetTab({ t }: FleetTabProps) {
 
           <form onSubmit={handleSave} className="space-y-5">
             {/* Core Vehicle Info */}
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#D4D4CF]">
                   {t.fleet.nameLabel}
@@ -456,6 +461,31 @@ export function FleetTab({ t }: FleetTabProps) {
                   placeholder="Luxury Sedan / Luxury SUV / VIP Van"
                   className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-3.5 py-2.5 text-sm text-white focus:border-[#FFBD00] focus:outline-none"
                 />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#FFBD00]">
+                  {t.fleet.catalogueCategoryLabel}
+                </label>
+                <select
+                  value={form.catalogueCategory}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      catalogueCategory: e.target.value as CatalogueCategory,
+                    })
+                  }
+                  className="w-full rounded-xl border border-[#FFBD00]/50 bg-[#1D1D1B] px-3.5 py-2.5 text-sm font-semibold text-white focus:border-[#FFBD00] focus:outline-none"
+                >
+                  <option value="tourism_events">
+                    {t.fleet.catalogueCategories.tourism_events}
+                  </option>
+                  <option value="advertising">
+                    {t.fleet.catalogueCategories.advertising}
+                  </option>
+                  <option value="both">
+                    {t.fleet.catalogueCategories.both}
+                  </option>
+                </select>
               </div>
             </div>
 
@@ -939,7 +969,25 @@ export function FleetTab({ t }: FleetTabProps) {
                     </h3>
                     <span className="text-xs text-[#B5B5B0]">{car.year}</span>
                   </div>
-                  <p className="mt-1 text-xs text-[#B5B5B0]">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    {(() => {
+                      const cat = car.catalogueCategory || "tourism_events";
+                      const badgeStyle =
+                        cat === "advertising"
+                          ? "border-amber-400/50 bg-amber-400/15 text-amber-300"
+                          : cat === "both"
+                          ? "border-sky-400/50 bg-sky-400/15 text-sky-300"
+                          : "border-[#434343] bg-[#1D1D1B] text-[#D4D4CF]";
+                      return (
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeStyle}`}
+                        >
+                          {t.fleet.catalogueCategories[cat]}
+                        </span>
+                      );
+                    })()}
+                  </div>
+                  <p className="mt-1.5 text-xs text-[#B5B5B0]">
                     {car.passengers} {t.fleet.seatsUnit} • {car.luggage}{" "}
                     {t.fleet.bagsUnit} •{" "}
                     {car.transmission === "Automatic"

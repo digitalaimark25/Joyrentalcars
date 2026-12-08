@@ -11,7 +11,7 @@ interface ReserveBody {
   returnDate: string;
   pickupLocation: string;
   destination?: string;
-  bookingPurpose?: "wedding" | "tourism";
+  bookingPurpose?: "wedding" | "tourism" | "advertising";
   serviceDurationType?: "transfer" | "full_day";
   language?: string;
 }
@@ -27,6 +27,7 @@ function escapeHtml(input: string): string {
 function formatPurpose(purpose?: string): string | null {
   if (purpose === "wedding") return "Wedding / زفاف";
   if (purpose === "tourism") return "Tourism / سياحي";
+  if (purpose === "advertising") return "Advertising / دعاية وإعلان";
   return null;
 }
 

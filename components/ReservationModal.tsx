@@ -8,6 +8,7 @@ import {
   Send,
   Heart,
   Compass,
+  Megaphone,
   Navigation,
   Clock,
   Check,
@@ -25,6 +26,8 @@ import { DateRangePicker } from "./DateRangePicker";
 
 interface ReservationModalProps {
   car: Car;
+  initialPurpose?: BookingPurpose;
+  includeAdvertisingOption?: boolean;
   onClose: () => void;
 }
 
@@ -45,11 +48,16 @@ const COUNTRY_CODES = [
   { code: "+1", label: "US/CA +1" },
 ];
 
-export function ReservationModal({ car, onClose }: ReservationModalProps) {
+export function ReservationModal({
+  car,
+  initialPurpose = "tourism",
+  includeAdvertisingOption = false,
+  onClose,
+}: ReservationModalProps) {
   const { t, lang } = useI18n();
 
   const [bookingPurpose, setBookingPurpose] =
-    useState<BookingPurpose>("tourism");
+    useState<BookingPurpose>(initialPurpose);
   const [serviceDurationType, setServiceDurationType] =
     useState<ServiceDurationType>("full_day");
   const [fullName, setFullName] = useState("");
@@ -68,6 +76,8 @@ export function ReservationModal({ car, onClose }: ReservationModalProps) {
   const selectedPurposeTitle =
     bookingPurpose === "wedding"
       ? t.reservation.purposeWeddingTitle
+      : bookingPurpose === "advertising"
+      ? t.reservation.purposeAdvertisingTitle
       : t.reservation.purposeTourismTitle;
 
   const selectedServiceTitle =
@@ -282,13 +292,15 @@ export function ReservationModal({ car, onClose }: ReservationModalProps) {
               </div>
             )}
 
-            {/* STEP 1 (TOP): BOOKING PURPOSE TWO-CARD SELECTOR */}
+            {/* STEP 1 (TOP): BOOKING PURPOSE CARD SELECTOR */}
             <div>
               <label className="mb-2 block text-xs font-bold tracking-wide text-[#FFBD00] uppercase">
                 {t.reservation.bookingPurposeLabel}
               </label>
-              <div className="grid grid-cols-2 gap-3">
-                {[
+              {(() => {
+                const showAd =
+                  includeAdvertisingOption || bookingPurpose === "advertising";
+                const purposeOptions = [
                   {
                     value: "wedding" as BookingPurpose,
                     icon: Heart,
@@ -301,48 +313,71 @@ export function ReservationModal({ car, onClose }: ReservationModalProps) {
                     title: t.reservation.purposeTourismTitle,
                     subtitle: t.reservation.purposeTourismSubtitle,
                   },
-                ].map((opt) => {
-                  const Icon = opt.icon;
-                  const active = bookingPurpose === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      id={`purpose-${opt.value}-card`}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setBookingPurpose(opt.value)}
-                      className={`relative flex flex-col items-start rounded-2xl border p-3.5 text-start transition-all duration-200 active:scale-[0.98] sm:p-4 cursor-pointer ${
-                        active
-                          ? "border-[#FFBD00] bg-[#FFBD00]/12 shadow-md shadow-[#FFBD00]/10"
-                          : "border-[#434343] bg-[#262623] hover:border-[#FFBD00]/50"
-                      }`}
-                    >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span
-                          className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                  ...(showAd
+                    ? [
+                        {
+                          value: "advertising" as BookingPurpose,
+                          icon: Megaphone,
+                          title: t.reservation.purposeAdvertisingTitle,
+                          subtitle: t.reservation.purposeAdvertisingSubtitle,
+                        },
+                      ]
+                    : []),
+                ];
+                return (
+                  <div
+                    className={`grid gap-3 ${
+                      showAd ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"
+                    }`}
+                  >
+                    {purposeOptions.map((opt) => {
+                      const Icon = opt.icon;
+                      const active = bookingPurpose === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          id={`purpose-${opt.value}-card`}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setBookingPurpose(opt.value)}
+                          className={`relative flex flex-col items-start rounded-2xl border p-3.5 text-start transition-all duration-200 active:scale-[0.98] sm:p-4 cursor-pointer ${
+                            opt.value === "advertising"
+                              ? "col-span-2 sm:col-span-1"
+                              : ""
+                          } ${
                             active
-                              ? "bg-[#FFBD00] text-[#1D1D1B]"
-                              : "bg-[#1D1D1B] text-[#FFBD00] ring-1 ring-[#434343]"
+                              ? "border-[#FFBD00] bg-[#FFBD00]/12 shadow-md shadow-[#FFBD00]/10"
+                              : "border-[#434343] bg-[#262623] hover:border-[#FFBD00]/50"
                           }`}
                         >
-                          <Icon className="h-4 w-4" />
-                        </span>
-                        {active && (
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FFBD00] text-[#1D1D1B]">
-                            <Check className="h-3 w-3 stroke-[3]" />
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-2.5 text-sm font-bold text-white sm:text-base">
-                        {opt.title}
-                      </p>
-                      <p className="mt-0.5 text-[11px] leading-snug text-[#B5B5B0] sm:text-xs">
-                        {opt.subtitle}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
+                          <div className="flex w-full items-center justify-between gap-2">
+                            <span
+                              className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                                active
+                                  ? "bg-[#FFBD00] text-[#1D1D1B]"
+                                  : "bg-[#1D1D1B] text-[#FFBD00] ring-1 ring-[#434343]"
+                              }`}
+                            >
+                              <Icon className="h-4 w-4" />
+                            </span>
+                            {active && (
+                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FFBD00] text-[#1D1D1B]">
+                                <Check className="h-3 w-3 stroke-[3]" />
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-2.5 text-sm font-bold text-white sm:text-base">
+                            {opt.title}
+                          </p>
+                          <p className="mt-0.5 text-[11px] leading-snug text-[#B5B5B0] sm:text-xs">
+                            {opt.subtitle}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Full Name */}

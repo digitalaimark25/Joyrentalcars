@@ -8,7 +8,7 @@ import { SEED_CARS, SEED_GALLERY } from "@/lib/seed-data";
 import { useI18n } from "@/lib/i18n/context";
 import { Header, type MainTab } from "./Header";
 import { OverviewTab } from "./OverviewTab";
-import { CatalogueTab } from "./CatalogueTab";
+import { CatalogueTab, type CatalogueSection } from "./CatalogueTab";
 import { VehicleDetailModal } from "./VehicleDetailModal";
 import { ReservationModal } from "./ReservationModal";
 import { FloatingWhatsApp } from "./FloatingWhatsApp";
@@ -16,6 +16,8 @@ import { FloatingWhatsApp } from "./FloatingWhatsApp";
 export function JoyPublicApp() {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<MainTab>("overview");
+  const [catalogueSection, setCatalogueSection] =
+    useState<CatalogueSection>("tourism_events");
 
   const [cars, setCars] = useState<Car[]>(SEED_CARS);
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(SEED_GALLERY);
@@ -79,6 +81,18 @@ export function JoyPublicApp() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const isAdvertisingContext = Boolean(
+    reservingCar &&
+      (catalogueSection === "advertising" ||
+        reservingCar.catalogueCategory === "advertising")
+  );
+  const showAdvertisingOption = Boolean(
+    reservingCar &&
+      (catalogueSection === "advertising" ||
+        reservingCar.catalogueCategory === "advertising" ||
+        reservingCar.catalogueCategory === "both")
+  );
+
   return (
     <div className="flex min-h-screen flex-col bg-[#1D1D1B] text-white">
       <Header activeTab={activeTab} onTabChange={handleTabChange} />
@@ -91,7 +105,12 @@ export function JoyPublicApp() {
             onLightboxChange={(open) => setOverviewLightboxOpen(open)}
           />
         ) : (
-          <CatalogueTab cars={cars} onSelectCar={(car) => setSelectedCar(car)} />
+          <CatalogueTab
+            cars={cars}
+            activeSection={catalogueSection}
+            onSectionChange={setCatalogueSection}
+            onSelectCar={(car) => setSelectedCar(car)}
+          />
         )}
       </main>
 
@@ -140,6 +159,8 @@ export function JoyPublicApp() {
       {reservingCar && (
         <ReservationModal
           car={reservingCar}
+          initialPurpose={isAdvertisingContext ? "advertising" : "tourism"}
+          includeAdvertisingOption={showAdvertisingOption}
           onClose={() => setReservingCar(null)}
         />
       )}

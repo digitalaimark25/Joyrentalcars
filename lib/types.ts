@@ -42,11 +42,14 @@ export function inferCarBodyType(
   return "sedan";
 }
 
+export type CatalogueCategory = "tourism_events" | "advertising" | "both";
+
 export interface Car {
   id: string;
   name: string;
   brand: string;
   category: string;
+  catalogueCategory?: CatalogueCategory;
   year: number;
   passengers: number;
   luggage: number;
@@ -79,7 +82,7 @@ export interface GalleryItem {
 }
 
 export type ReservationStatus = "new" | "contacted" | "confirmed" | "cancelled";
-export type BookingPurpose = "wedding" | "tourism";
+export type BookingPurpose = "wedding" | "tourism" | "advertising";
 export type ServiceDurationType = "transfer" | "full_day";
 
 export interface Reservation {

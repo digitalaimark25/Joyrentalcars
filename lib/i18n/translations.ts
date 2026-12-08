@@ -52,6 +52,14 @@ export interface TranslationDictionary {
     luggageUnit: string;
     chauffeurAvailable: string;
     empty: string;
+    tabTourismEvents: string;
+    tabAdvertising: string;
+    advertisingBanner: string;
+    emptyCategoryTitle: string;
+    emptyCategorySubtitle: string;
+    whatsappInquiryCta: string;
+    whatsappTourismGreeting: string;
+    whatsappAdvertisingGreeting: string;
   };
   vehicleDetail: {
     close: string;
@@ -88,6 +96,8 @@ export interface TranslationDictionary {
     purposeWeddingSubtitle: string;
     purposeTourismTitle: string;
     purposeTourismSubtitle: string;
+    purposeAdvertisingTitle: string;
+    purposeAdvertisingSubtitle: string;
     serviceTypeLabel: string;
     serviceTransferTitle: string;
     serviceTransferSubtitle: string;
@@ -216,6 +226,18 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       luggageUnit: "Bags",
       chauffeurAvailable: "Chauffeur Optional",
       empty: "No vehicles found in this category.",
+      tabTourismEvents: "Tourism & Events",
+      tabAdvertising: "Advertising & Campaigns",
+      advertisingBanner:
+        "Dedicated vehicles for brand activations, roadshows, and event sponsorships",
+      emptyCategoryTitle: "No vehicles listed in this category yet",
+      emptyCategorySubtitle:
+        "Contact our concierge directly on WhatsApp and we will arrange the ideal vehicle for your campaign or event.",
+      whatsappInquiryCta: "Inquire via WhatsApp",
+      whatsappTourismGreeting:
+        "Hello, I would like to inquire about renting a vehicle for Tourism & Events.",
+      whatsappAdvertisingGreeting:
+        "Hello, I would like to inquire about vehicles for Advertising & Campaigns.",
     },
     vehicleDetail: {
       close: "Close",
@@ -253,6 +275,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       purposeWeddingSubtitle: "Weddings & Special Events",
       purposeTourismTitle: "Tourism",
       purposeTourismSubtitle: "Tours & Sightseeing",
+      purposeAdvertisingTitle: "Advertising",
+      purposeAdvertisingSubtitle: "Brand Campaigns & Activations",
       serviceTypeLabel: "Service Type",
       serviceTransferTitle: "Single Transfer",
       serviceTransferSubtitle: "Point-to-point drop-off",
@@ -372,6 +396,18 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       luggageUnit: "حقائب",
       chauffeurAvailable: "سائق خاص متاح",
       empty: "لا توجد سيارات في هذه الفئة حالياً.",
+      tabTourismEvents: "السياحة والمناسبات",
+      tabAdvertising: "الدعاية والإعلان",
+      advertisingBanner:
+        "سيارات مخصصة للحملات الدعائية، الفعاليات، وتنشيط العلامات التجارية",
+      emptyCategoryTitle: "لا توجد سيارات مضافة في هذا القسم حالياً",
+      emptyCategorySubtitle:
+        "تواصل مع فريقنا مباشرة عبر واتساب وسنوفر لك السيارات المناسبة لحملتك أو مناسبتك.",
+      whatsappInquiryCta: "استفسر عبر واتساب",
+      whatsappTourismGreeting:
+        "مرحباً، أود الاستفسار عن حجز سيارة للسياحة والمناسبات.",
+      whatsappAdvertisingGreeting:
+        "مرحباً، أود الاستفسار عن سيارات الدعاية والإعلان والحملات الترويجية.",
     },
     vehicleDetail: {
       close: "إغلاق",
@@ -409,6 +445,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       purposeWeddingSubtitle: "مناسبات وحفلات الزفاف",
       purposeTourismTitle: "سياحي",
       purposeTourismSubtitle: "جولات ورحلات سياحية",
+      purposeAdvertisingTitle: "دعاية وإعلان",
+      purposeAdvertisingSubtitle: "حملات ترويجية وتنشيط علامات تجارية",
       serviceTypeLabel: "نوع الخدمة والمدة",
       serviceTransferTitle: "توصيلة فقط",
       serviceTransferSubtitle: "توصيلة من نقطة إلى أخرى",
@@ -528,6 +566,18 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       luggageUnit: "Bagages",
       chauffeurAvailable: "Chauffeur en Option",
       empty: "Aucun véhicule dans cette catégorie.",
+      tabTourismEvents: "Tourisme & Événements",
+      tabAdvertising: "Publicité & Campagnes",
+      advertisingBanner:
+        "Véhicules dédiés aux activations de marque, roadshows et parrainages d'événements",
+      emptyCategoryTitle: "Aucun véhicule dans cette section pour le moment",
+      emptyCategorySubtitle:
+        "Contactez notre équipe sur WhatsApp pour organiser le véhicule idéal pour votre campagne ou événement.",
+      whatsappInquiryCta: "Demander sur WhatsApp",
+      whatsappTourismGreeting:
+        "Bonjour, je souhaite me renseigner pour louer un véhicule (Tourisme & Événements).",
+      whatsappAdvertisingGreeting:
+        "Bonjour, je souhaite me renseigner sur les véhicules pour Publicité & Campagnes.",
     },
     vehicleDetail: {
       close: "Fermer",
@@ -565,6 +615,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       purposeWeddingSubtitle: "Mariages & Événements Spéciaux",
       purposeTourismTitle: "Tourisme",
       purposeTourismSubtitle: "Circuits & Excursions",
+      purposeAdvertisingTitle: "Publicité",
+      purposeAdvertisingSubtitle: "Campagnes & Activations de Marque",
       serviceTypeLabel: "Type de Service",
       serviceTransferTitle: "Transfert Simple",
       serviceTransferSubtitle: "Trajet d’un point à un autre",
@@ -684,6 +736,18 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       luggageUnit: "Koffer",
       chauffeurAvailable: "Chauffeur Optional",
       empty: "Keine Fahrzeuge in dieser Kategorie gefunden.",
+      tabTourismEvents: "Tourismus & Events",
+      tabAdvertising: "Werbung & Kampagnen",
+      advertisingBanner:
+        "Spezielle Fahrzeuge für Markenaktivierungen, Roadshows und Event-Sponsorings",
+      emptyCategoryTitle: "Noch keine Fahrzeuge in dieser Kategorie",
+      emptyCategorySubtitle:
+        "Kontaktieren Sie uns direkt per WhatsApp – wir stellen das passende Fahrzeug für Ihre Kampagne bereit.",
+      whatsappInquiryCta: "Per WhatsApp anfragen",
+      whatsappTourismGreeting:
+        "Hallo, ich möchte mich über Fahrzeuge für Tourismus & Events erkundigen.",
+      whatsappAdvertisingGreeting:
+        "Hallo, ich möchte mich über Fahrzeuge für Werbung & Kampagnen erkundigen.",
     },
     vehicleDetail: {
       close: "Schließen",
@@ -721,6 +785,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       purposeWeddingSubtitle: "Hochzeiten & Besondere Anlässe",
       purposeTourismTitle: "Tourismus",
       purposeTourismSubtitle: "Touren & Sightseeing",
+      purposeAdvertisingTitle: "Werbung",
+      purposeAdvertisingSubtitle: "Markenkampagnen & Aktivierungen",
       serviceTypeLabel: "Serviceart",
       serviceTransferTitle: "Einzeltransfer",
       serviceTransferSubtitle: "Punkt-zu-Punkt-Fahrt",
@@ -840,6 +906,18 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       luggageUnit: "Valigie",
       chauffeurAvailable: "Autista Opzionale",
       empty: "Nessun veicolo trovato in questa categoria.",
+      tabTourismEvents: "Turismo & Eventi",
+      tabAdvertising: "Pubblicità & Campagne",
+      advertisingBanner:
+        "Veicoli dedicati ad attivazioni di brand, roadshow e sponsorizzazioni di eventi",
+      emptyCategoryTitle: "Nessun veicolo in questa sezione al momento",
+      emptyCategorySubtitle:
+        "Contattaci direttamente su WhatsApp e organizzeremo il veicolo ideale per la tua campagna o evento.",
+      whatsappInquiryCta: "Richiedi su WhatsApp",
+      whatsappTourismGreeting:
+        "Ciao, vorrei informazioni per noleggiare un veicolo (Turismo & Eventi).",
+      whatsappAdvertisingGreeting:
+        "Ciao, vorrei informazioni sui veicoli per Pubblicità & Campagne.",
     },
     vehicleDetail: {
       close: "Chiudi",
@@ -877,6 +955,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       purposeWeddingSubtitle: "Matrimoni & Eventi Speciali",
       purposeTourismTitle: "Turismo",
       purposeTourismSubtitle: "Tour & Visite Guidate",
+      purposeAdvertisingTitle: "Pubblicità",
+      purposeAdvertisingSubtitle: "Campagne & Attivazioni Brand",
       serviceTypeLabel: "Tipo di Servizio",
       serviceTransferTitle: "Transfer Singolo",
       serviceTransferSubtitle: "Trasferimento da punto a punto",
@@ -996,6 +1076,18 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       luggageUnit: "Багаж",
       chauffeurAvailable: "Доступен Водитель",
       empty: "Автомобили в этой категории не найдены.",
+      tabTourismEvents: "Туризм и События",
+      tabAdvertising: "Реклама и Кампании",
+      advertisingBanner:
+        "Специальные автомобили для бренд-активаций, роуд-шоу и спонсорства мероприятий",
+      emptyCategoryTitle: "В этом разделе пока нет автомобилей",
+      emptyCategorySubtitle:
+        "Напишите нам в WhatsApp, и мы подберем идеальный автомобиль для вашей кампании или мероприятия.",
+      whatsappInquiryCta: "Связаться в WhatsApp",
+      whatsappTourismGreeting:
+        "Здравствуйте, я хотел бы узнать об аренде автомобиля для туризма и мероприятий.",
+      whatsappAdvertisingGreeting:
+        "Здравствуйте, я хотел бы узнать об автомобилях для рекламы и промо-кампаний.",
     },
     vehicleDetail: {
       close: "Закрыть",
@@ -1033,6 +1125,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       purposeWeddingSubtitle: "Свадьбы и Торжества",
       purposeTourismTitle: "Туризм",
       purposeTourismSubtitle: "Туры и Экскурсии",
+      purposeAdvertisingTitle: "Реклама",
+      purposeAdvertisingSubtitle: "Бренд-кампании и Промо-акции",
       serviceTypeLabel: "Тип Услуги",
       serviceTransferTitle: "Один Трансфер",
       serviceTransferSubtitle: "Поездка из точки в точку",

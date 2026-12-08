@@ -39,6 +39,7 @@ rules_version = '2';
 //   - name: string (required, 1..120)
 //   - brand: string (required, 1..60)
 //   - category: string (required, 1..60)
+//   - catalogueCategory: string (optional, in ['tourism_events', 'advertising', 'both'])
 //   - year: int (required, 2010..2035)
 //   - passengers: int (required, 1..20)
 //   - luggage: int (required, 0..20)
@@ -87,7 +88,7 @@ rules_version = '2';
 //   - pickupLocation: string (required, 1..300, immutable)
 //   - destination: string (required, 0..600, immutable)
 //   - language: string (required, in ['en', 'ar', 'fr', 'de', 'it', 'ru'], immutable)
-//   - bookingPurpose: string (optional, in ['wedding', 'tourism'], immutable)
+//   - bookingPurpose: string (optional, in ['wedding', 'tourism', 'advertising'], immutable)
 //   - serviceDurationType: string (optional, in ['transfer', 'full_day'], immutable)
 //   - status: string (required, 'new' on create; in ['new', 'contacted', 'confirmed', 'cancelled'])
 //   - createdAt: timestamp (required, == request.time on create, immutable)
@@ -189,7 +190,7 @@ service cloud.firestore {
 
     function isValidCar(data) {
       return hasOnlyAllowedFields(data, [
-               'name', 'brand', 'category', 'year', 'passengers', 'luggage',
+               'name', 'brand', 'category', 'catalogueCategory', 'year', 'passengers', 'luggage',
                'transmission', 'fuelType', 'hasAC', 'hasWifi', 'hasChauffeur',
                'features', 'description', 'coverImage', 'galleryImages',
                'model3dUrl', 'modelUrl', 'bodyType', 'colorHex', 'spinFrames',
@@ -204,6 +205,7 @@ service cloud.firestore {
              isValidString(data.name, 1, 120) &&
              isValidString(data.brand, 1, 60) &&
              isValidString(data.category, 1, 60) &&
+             isOptionalEnum(data, 'catalogueCategory', ['tourism_events', 'advertising', 'both']) &&
              isValidIntRange(data.year, 2010, 2035) &&
              isValidIntRange(data.passengers, 1, 20) &&
              isValidIntRange(data.luggage, 0, 20) &&
@@ -267,7 +269,7 @@ service cloud.firestore {
              isValidString(data.pickupLocation, 1, 300) &&
              isValidString(data.destination, 0, 600) &&
              data.language in ['en', 'ar', 'fr', 'de', 'it', 'ru'] &&
-             isOptionalEnum(data, 'bookingPurpose', ['wedding', 'tourism']) &&
+             isOptionalEnum(data, 'bookingPurpose', ['wedding', 'tourism', 'advertising']) &&
              isOptionalEnum(data, 'serviceDurationType', ['transfer', 'full_day']) &&
              data.status in ['new', 'contacted', 'confirmed', 'cancelled'] &&
              data.createdAt is timestamp;

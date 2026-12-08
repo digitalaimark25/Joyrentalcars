@@ -41,6 +41,7 @@ export interface AdminTranslations {
     purposes: {
       wedding: string;
       tourism: string;
+      advertising: string;
     };
     serviceTypes: {
       transfer: string;
@@ -67,6 +68,12 @@ export interface AdminTranslations {
     nameLabel: string;
     brandLabel: string;
     categoryLabel: string;
+    catalogueCategoryLabel: string;
+    catalogueCategories: {
+      tourism_events: string;
+      advertising: string;
+      both: string;
+    };
     yearLabel: string;
     passengersLabel: string;
     luggageLabel: string;
@@ -199,6 +206,7 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       purposes: {
         wedding: "Wedding",
         tourism: "Tourism",
+        advertising: "Advertising",
       },
       serviceTypes: {
         transfer: "Single Transfer",
@@ -227,6 +235,12 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       nameLabel: "Vehicle Name *",
       brandLabel: "Brand *",
       categoryLabel: "Category *",
+      catalogueCategoryLabel: "Catalogue Section *",
+      catalogueCategories: {
+        tourism_events: "Tourism & Events",
+        advertising: "Advertising & Campaigns",
+        both: "Both",
+      },
       yearLabel: "Year",
       passengersLabel: "Passengers",
       luggageLabel: "Luggage",
@@ -363,6 +377,7 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       purposes: {
         wedding: "زفاف",
         tourism: "سياحي",
+        advertising: "دعاية وإعلان",
       },
       serviceTypes: {
         transfer: "توصيلة فقط",
@@ -391,6 +406,12 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       nameLabel: "اسم السيارة *",
       brandLabel: "الماركة *",
       categoryLabel: "الفئة *",
+      catalogueCategoryLabel: "قسم المعرض *",
+      catalogueCategories: {
+        tourism_events: "السياحة والمناسبات",
+        advertising: "الدعاية والإعلان",
+        both: "الكل",
+      },
       yearLabel: "سنة الصنع",
       passengersLabel: "عدد الركاب",
       luggageLabel: "عدد الحقائب",
