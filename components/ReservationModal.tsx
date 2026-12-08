@@ -57,12 +57,12 @@ export function ReservationModal({ car, onClose }: ReservationModalProps) {
     const trimmedPickup = pickupLocation.trim();
     const trimmedDest = destination.trim();
 
-    if (!trimmedName || !trimmedPhone || !trimmedEmail || !trimmedPickup) {
+    if (!trimmedName || !trimmedPhone || !trimmedPickup) {
       setError(t.reservation.requiredError);
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError(t.reservation.invalidEmailError);
       return;
     }
@@ -292,12 +292,11 @@ export function ReservationModal({ car, onClose }: ReservationModalProps) {
                   htmlFor="res-email"
                   className="mb-1.5 block text-xs font-semibold text-[#D4D4CF]"
                 >
-                  {t.reservation.email} <span className="text-[#FFBD00]">*</span>
+                  {t.reservation.email}
                 </label>
                 <input
                   id="res-email"
                   type="email"
-                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t.reservation.emailPlaceholder}

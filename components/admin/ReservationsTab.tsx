@@ -219,10 +219,12 @@ export function ReservationsTab({ t }: ReservationsTabProps) {
                           <Phone className="h-3.5 w-3.5 text-[#FFBD00]" />
                           {res.fullPhone || res.phone}
                         </span>
-                        <span className="inline-flex items-center gap-1.5" dir="ltr">
-                          <Mail className="h-3.5 w-3.5 text-[#FFBD00]" />
-                          {res.email}
-                        </span>
+                        {res.email && (
+                          <span className="inline-flex items-center gap-1.5" dir="ltr">
+                            <Mail className="h-3.5 w-3.5 text-[#FFBD00]" />
+                            {res.email}
+                          </span>
+                        )}
                       </div>
                     </div>
 

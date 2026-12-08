@@ -29,7 +29,6 @@ export async function POST(request: Request) {
     if (
       !body.carName ||
       !body.fullName ||
-      !body.email ||
       !body.fullPhone ||
       !body.pickupDate ||
       !body.returnDate ||
@@ -62,7 +61,7 @@ export async function POST(request: Request) {
       ``,
       `<b>Selected Car:</b> ${escapeHtml(body.carName)}`,
       `<b>Client Name:</b> ${escapeHtml(body.fullName)}`,
-      `<b>Email:</b> ${escapeHtml(body.email)}`,
+      body.email ? `<b>Email:</b> ${escapeHtml(body.email)}` : null,
       `<b>Phone:</b> ${escapeHtml(body.fullPhone)}`,
       `<b>WhatsApp:</b> <a href="${whatsappUrl}">Chat on WhatsApp</a> (${whatsappUrl})`,
       ``,

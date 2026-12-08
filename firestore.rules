@@ -80,7 +80,7 @@ rules_version = '2';
 //   - countryCode: string (required, 1..10, immutable)
 //   - phone: string (required, 4..30, immutable)
 //   - fullPhone: string (required, 5..35, immutable)
-//   - email: string (required, 3..160, immutable)
+//   - email: string (required, empty string or valid email 3..160, immutable)
 //   - pickupDate: string (required, YYYY-MM-DD, size == 10, immutable)
 //   - returnDate: string (required, YYYY-MM-DD, size == 10, immutable)
 //   - pickupLocation: string (required, 1..300, immutable)
@@ -130,6 +130,10 @@ service cloud.firestore {
     function isValidEmail(email) {
       return isValidString(email, 3, 160) &&
              email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+    }
+
+    function isValidOptionalEmail(val) {
+      return val is string && (val.size() == 0 || isValidEmail(val));
     }
 
     function isValidIsoDate(dateStr) {
@@ -247,7 +251,7 @@ service cloud.firestore {
              isValidString(data.countryCode, 1, 10) &&
              isValidString(data.phone, 4, 30) &&
              isValidString(data.fullPhone, 5, 35) &&
-             isValidEmail(data.email) &&
+             isValidOptionalEmail(data.email) &&
              isValidIsoDate(data.pickupDate) &&
              isValidIsoDate(data.returnDate) &&
              isValidString(data.pickupLocation, 1, 300) &&
