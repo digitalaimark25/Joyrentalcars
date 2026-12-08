@@ -18,13 +18,17 @@ export interface LandmarkCopy {
   keyHighlight: string;
 }
 
+export type LandmarkLabelPos = "top" | "bottom" | "left" | "right";
+
 export interface EgyptLandmark {
   id: string;
   category: LandmarkCategory;
   secondaryCategories?: LandmarkCategory[];
   lat: number;
   lng: number;
-  /** Position on the 1000x700 dark-luxury cartographic canvas */
+  /** Preferred directional anchor for the floating thumbnail card to prevent overlap */
+  labelPosition: LandmarkLabelPos;
+  /** Position on legacy canvas (kept for fallback compatibility) */
   mapX: number;
   mapY: number;
   /** Primary & curated gallery views (same-origin static assets) */
@@ -41,6 +45,7 @@ export const EGYPT_LANDMARKS: EgyptLandmark[] = [
     category: "historic",
     lat: 29.9792,
     lng: 31.1342,
+    labelPosition: "bottom",
     mapX: 252,
     mapY: 440,
     images: [
@@ -92,8 +97,9 @@ export const EGYPT_LANDMARKS: EgyptLandmark[] = [
     id: "gem",
     category: "museums",
     secondaryCategories: ["historic"],
-    lat: 29.9942,
+    lat: 29.9946,
     lng: 31.1194,
+    labelPosition: "top",
     mapX: 205,
     mapY: 355,
     images: [
@@ -146,6 +152,7 @@ export const EGYPT_LANDMARKS: EgyptLandmark[] = [
     category: "historic",
     lat: 30.0299,
     lng: 31.2611,
+    labelPosition: "right",
     mapX: 745,
     mapY: 332,
     images: [
@@ -192,6 +199,7 @@ export const EGYPT_LANDMARKS: EgyptLandmark[] = [
     category: "entertainment",
     lat: 30.0459,
     lng: 31.2243,
+    labelPosition: "left",
     mapX: 542,
     mapY: 268,
     images: [
@@ -236,8 +244,9 @@ export const EGYPT_LANDMARKS: EgyptLandmark[] = [
   {
     id: "nmec",
     category: "museums",
-    lat: 30.0082,
+    lat: 30.0085,
     lng: 31.2483,
+    labelPosition: "right",
     mapX: 694,
     mapY: 446,
     images: [
@@ -285,6 +294,7 @@ export const EGYPT_LANDMARKS: EgyptLandmark[] = [
     secondaryCategories: ["historic"],
     lat: 30.0477,
     lng: 31.2623,
+    labelPosition: "top",
     mapX: 758,
     mapY: 220,
     images: [
@@ -332,6 +342,7 @@ export const EGYPT_LANDMARKS: EgyptLandmark[] = [
     secondaryCategories: ["historic"],
     lat: 29.8713,
     lng: 31.2165,
+    labelPosition: "bottom",
     mapX: 432,
     mapY: 590,
     images: [
@@ -376,8 +387,9 @@ export const EGYPT_LANDMARKS: EgyptLandmark[] = [
   {
     id: "coptic-cairo",
     category: "historic",
-    lat: 30.0054,
-    lng: 31.2302,
+    lat: 30.0059,
+    lng: 31.2305,
+    labelPosition: "left",
     mapX: 575,
     mapY: 482,
     images: [
@@ -422,8 +434,9 @@ export const EGYPT_LANDMARKS: EgyptLandmark[] = [
   {
     id: "alexandria",
     category: "day_trips",
-    lat: 31.2139,
-    lng: 29.8856,
+    lat: 31.2001,
+    lng: 29.9187,
+    labelPosition: "top",
     mapX: 245,
     mapY: 118,
     images: [

@@ -14,6 +14,7 @@
     "@types/three": "^0.187.0",
     "@vercel/blob": "^2.9.0",
     "firebase": "^13.4.0",
+    "leaflet": "^1.9.4",
     "lucide-react": "^1.88.0",
     "next": "16.5.1",
     "react": "19.3.1",
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
