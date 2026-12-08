@@ -59,6 +59,7 @@ export interface TranslationDictionary {
     dragToSpin360: string;
     autoSpin: string;
     specsTitle: string;
+    vehicleGallery: string;
     passengers: string;
     luggage: string;
     transmission: string;
@@ -211,6 +212,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       dragToSpin360: "Swipe or drag left/right to rotate 360°",
       autoSpin: "Auto-Spin",
       specsTitle: "Vehicle Specifications",
+      vehicleGallery: "Vehicle Gallery",
       passengers: "Passengers",
       luggage: "Luggage",
       transmission: "Transmission",
@@ -355,6 +357,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       dragToSpin360: "اسحب يميناً أو يساراً لتدوير السيارة 360 درجة",
       autoSpin: "تدوير تلقائي",
       specsTitle: "مواصفات السيارة",
+      vehicleGallery: "معرض صور السيارة",
       passengers: "عدد الركاب",
       luggage: "سعة الحقائب",
       transmission: "ناقل الحركة",
@@ -499,6 +502,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       dragToSpin360: "Glissez à gauche ou à droite pour pivoter à 360°",
       autoSpin: "Rotation Auto",
       specsTitle: "Caractéristiques du Véhicule",
+      vehicleGallery: "Galerie du Véhicule",
       passengers: "Passagers",
       luggage: "Bagages",
       transmission: "Boîte de Vitesses",
@@ -643,6 +647,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       dragToSpin360: "Nach links oder rechts wischen für 360°-Ansicht",
       autoSpin: "Auto-Drehung",
       specsTitle: "Fahrzeugspezifikationen",
+      vehicleGallery: "Fahrzeuggalerie",
       passengers: "Passagiere",
       luggage: "Gepäck",
       transmission: "Getriebe",
@@ -787,6 +792,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       dragToSpin360: "Scorri a sinistra o destra per ruotare a 360°",
       autoSpin: "Rotazione Auto",
       specsTitle: "Specifiche del Veicolo",
+      vehicleGallery: "Galleria del Veicolo",
       passengers: "Passeggeri",
       luggage: "Bagagli",
       transmission: "Cambio",
@@ -931,6 +937,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       dragToSpin360: "Проведите влево или вправо для обзора 360°",
       autoSpin: "Автоповорот",
       specsTitle: "Характеристики Автомобиля",
+      vehicleGallery: "Галерея Автомобиля",
       passengers: "Пассажиры",
       luggage: "Багаж",
       transmission: "Коробка Передач",

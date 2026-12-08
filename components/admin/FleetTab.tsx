@@ -54,6 +54,7 @@ interface CarFormState {
   featuresText: string;
   description: string;
   coverImage: string;
+  galleryImages: string[];
   bodyType: CarBodyType;
   colorHex: string;
   modelUrl: string;
@@ -76,6 +77,7 @@ const EMPTY_FORM: CarFormState = {
   featuresText: "Leather Interior, Ambient Lighting, VIP Chauffeur Ready",
   description: "",
   coverImage: "",
+  galleryImages: [],
   bodyType: "sedan",
   colorHex: "#0B0B0B",
   modelUrl: "",
@@ -150,6 +152,7 @@ export function FleetTab({ t }: FleetTabProps) {
       featuresText: (car.features || []).join(", "),
       description: car.description || "",
       coverImage: car.coverImage || "",
+      galleryImages: car.galleryImages || [],
       bodyType: inferCarBodyType(car.bodyType, car.category, car.name),
       colorHex:
         car.colorHex && /^#[0-9A-Fa-f]{6}$/.test(car.colorHex)
@@ -173,6 +176,34 @@ export function FleetTab({ t }: FleetTabProps) {
       setForm((prev) => ({ ...prev, coverImage: url }));
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : "Cover upload failed.");
+    } finally {
+      setUploadingField(null);
+      e.target.value = "";
+    }
+  };
+
+  const handleGalleryPhotosUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setUploadingField("gallery");
+    setFeedback(null);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of files) {
+        const url = await uploadToVercelBlob(file, "cars");
+        uploadedUrls.push(url);
+      }
+      setForm((prev) => ({
+        ...prev,
+        coverImage: prev.coverImage || uploadedUrls[0] || "",
+        galleryImages: [...prev.galleryImages, ...uploadedUrls].slice(0, 24),
+      }));
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : "Gallery photo upload failed."
+      );
     } finally {
       setUploadingField(null);
       e.target.value = "";
@@ -219,6 +250,12 @@ export function FleetTab({ t }: FleetTabProps) {
         .slice(0, 20);
 
       const cleanModelUrl = form.modelUrl.trim();
+      const savedGallery = Array.from(
+        new Set(
+          [form.coverImage.trim(), ...form.galleryImages].filter(Boolean)
+        )
+      ).slice(0, 24);
+
       const payload = {
         name: form.name.trim(),
         brand: form.brand.trim(),
@@ -234,7 +271,7 @@ export function FleetTab({ t }: FleetTabProps) {
         features,
         description: form.description.trim(),
         coverImage: form.coverImage.trim(),
-        galleryImages: [form.coverImage.trim()],
+        galleryImages: savedGallery,
         bodyType: form.bodyType,
         colorHex: normalizedHex,
         modelUrl: cleanModelUrl,
@@ -756,6 +793,78 @@ export function FleetTab({ t }: FleetTabProps) {
                 <p className="mt-1.5 text-[11px] text-[#8a8a85]">
                   {t.fleet.modelHint}
                 </p>
+              </div>
+
+              {/* Multi-File Real Car Gallery Photos Uploader (Exterior & Interior) */}
+              <div className="sm:col-span-2 border-t border-[#434343]/70 pt-4">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#FFBD00]">
+                      {t.fleet.galleryPhotosLabel} ({form.galleryImages.length})
+                    </label>
+                    <p className="mt-0.5 text-[11px] text-[#8a8a85]">
+                      {t.fleet.galleryPhotosHint}
+                    </p>
+                  </div>
+                  {form.galleryImages.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, galleryImages: [] })}
+                      className="text-[11px] font-semibold text-red-400 hover:underline cursor-pointer"
+                    >
+                      {t.fleet.clearGalleryPhotos}
+                    </button>
+                  )}
+                </div>
+
+                <label className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[#434343] bg-[#262623] px-3 py-3 text-xs font-semibold text-white hover:border-[#FFBD00] cursor-pointer">
+                  {uploadingField === "gallery" ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-[#FFBD00]" />
+                  ) : (
+                    <Upload className="h-4 w-4 text-[#FFBD00]" />
+                  )}
+                  <span>{t.fleet.uploadGalleryPhotos}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    disabled={Boolean(uploadingField)}
+                    onChange={handleGalleryPhotosUpload}
+                    className="hidden"
+                  />
+                </label>
+
+                {form.galleryImages.length > 0 && (
+                  <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                    {form.galleryImages.map((url, idx) => (
+                      <div
+                        key={`${url}-${idx}`}
+                        className="group relative aspect-[16/10] overflow-hidden rounded-lg border border-[#434343] bg-[#262623]"
+                      >
+                        <img
+                          src={url}
+                          alt={`Car gallery ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setForm((prev) => ({
+                              ...prev,
+                              galleryImages: prev.galleryImages.filter(
+                                (_, i) => i !== idx
+                              ),
+                            }))
+                          }
+                          aria-label="Remove photo"
+                          className="absolute end-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/80 text-white hover:bg-red-500 cursor-pointer"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 

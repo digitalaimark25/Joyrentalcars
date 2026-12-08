@@ -89,6 +89,10 @@ export interface AdminTranslations {
     coverLabel: string;
     coverPlaceholder: string;
     uploadCover: string;
+    galleryPhotosLabel: string;
+    galleryPhotosHint: string;
+    uploadGalleryPhotos: string;
+    clearGalleryPhotos: string;
     modelLabel: string;
     modelHint: string;
     uploadModel: string;
@@ -225,6 +229,10 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       coverLabel: "Cover Photo * (Catalogue Card)",
       coverPlaceholder: "https://... or upload below",
       uploadCover: "Upload Cover Photo",
+      galleryPhotosLabel: "Real Car Gallery Photos (Exterior & Interior)",
+      galleryPhotosHint: "Shown directly below the 3D showroom with tap-to-expand lightbox (up to 24 photos)",
+      uploadGalleryPhotos: "Upload Gallery Photos",
+      clearGalleryPhotos: "Clear all",
       modelLabel: "Custom .GLB 3D File (Optional)",
       modelHint: "Leave blank to use the built-in stylized 3D showroom model",
       uploadModel: "Upload .GLB File",
@@ -361,6 +369,10 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       coverLabel: "صورة الغلاف * (بطاقة الأسطول)",
       coverPlaceholder: "https://... أو ارفع صورة بالأسفل",
       uploadCover: "رفع صورة الغلاف",
+      galleryPhotosLabel: "صور المعرض الحقيقية للسيارة (خارجي وداخلي)",
+      galleryPhotosHint: "تظهر مباشرة أسفل العرض ثلاثي الأبعاد مع إمكانية التكبير بملء الشاشة (حتى 24 صورة)",
+      uploadGalleryPhotos: "رفع صور المعرض",
+      clearGalleryPhotos: "مسح الكل",
       modelLabel: "ملف ثلاثي الأبعاد مخصص .GLB (اختياري)",
       modelHint: "اتركه فارغاً لاستخدام النموذج ثلاثي الأبعاد المدمج",
       uploadModel: "رفع ملف .GLB",

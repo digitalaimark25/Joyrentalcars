@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -32,8 +32,9 @@ export interface Car3DShowroomProps {
   modelUrl?: string;
 }
 
-const DEFAULT_CAMERA_POS = new THREE.Vector3(4.5, 1.85, 4.35);
-const DEFAULT_TARGET = new THREE.Vector3(0, 0.58, 0);
+// Normalized hero 3/4 showroom angle direction (pulled ~40% further back via Box3 framing)
+const HERO_VIEW_DIR = new THREE.Vector3(1.0, 0.36, 0.98).normalize();
+const INITIAL_CAMERA_POS: [number, number, number] = [6.2, 2.35, 6.1];
 
 const HUD_TEXT: Record<
   LanguageCode,
@@ -90,59 +91,128 @@ const HUD_TEXT: Record<
 };
 
 function ShowroomCameraRig({
+  carGroupRef,
   controlsRef,
   resetSignal,
   autoRotate,
+  isFullscreen,
+  framingKey,
 }: {
+  carGroupRef: React.RefObject<THREE.Group | null>;
   controlsRef: React.RefObject<OrbitControlsImpl | null>;
   resetSignal: number;
   autoRotate: boolean;
+  isFullscreen: boolean;
+  framingKey: string;
 }) {
-  const { camera } = useThree();
-  const isResettingRef = useRef(false);
+  const { camera, size } = useThree();
+  const desiredPosRef = useRef(new THREE.Vector3(...INITIAL_CAMERA_POS));
+  const desiredTargetRef = useRef(new THREE.Vector3(0, 0.72, 0));
+  const isAnimatingRef = useRef(false);
+  const [limits, setLimits] = useState({ minDistance: 4.0, maxDistance: 15.0 });
 
+  // Compute bounding-box fit so the entire car stays comfortably centered with generous margins
+  const computeAutoFraming = useCallback(
+    (snapImmediately: boolean) => {
+      const group = carGroupRef.current;
+      const persp = camera as THREE.PerspectiveCamera;
+      if (!group || !persp.isPerspectiveCamera) return;
+
+      const box = new THREE.Box3().setFromObject(group);
+      if (box.isEmpty()) return;
+
+      const center = new THREE.Vector3();
+      const sphere = new THREE.Sphere();
+      box.getCenter(center);
+      box.getBoundingSphere(sphere);
+
+      const radius = Math.max(2.1, sphere.radius);
+      const aspect = Math.max(0.45, size.width / Math.max(1, size.height));
+      const vFov = THREE.MathUtils.degToRad(persp.fov || 40);
+      const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
+
+      const distV = radius / Math.sin(vFov / 2);
+      const distH = radius / Math.sin(hFov / 2);
+
+      // Generous margins on all sides — extra breathing room in Fullscreen mode
+      const marginFactor = isFullscreen ? 1.42 : 1.32;
+      const fitDistance = Math.max(distV, distH) * marginFactor;
+
+      const target = new THREE.Vector3(center.x, center.y * 0.92, center.z);
+      const camPos = target
+        .clone()
+        .addScaledVector(HERO_VIEW_DIR, fitDistance);
+
+      desiredTargetRef.current.copy(target);
+      desiredPosRef.current.copy(camPos);
+
+      setLimits({
+        minDistance: Math.max(3.6, radius * 1.42),
+        maxDistance: Math.max(14.0, fitDistance * 2.1),
+      });
+
+      if (snapImmediately && controlsRef.current) {
+        camera.position.copy(camPos);
+        controlsRef.current.target.copy(target);
+        controlsRef.current.update();
+        isAnimatingRef.current = false;
+      } else {
+        isAnimatingRef.current = true;
+      }
+    },
+    [camera, carGroupRef, controlsRef, isFullscreen, size.width, size.height]
+  );
+
+  // Auto-frame on mount, model/body change, viewport resize, and Fullscreen toggle
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => {
+      computeAutoFraming(true);
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [computeAutoFraming, framingKey, isFullscreen, size.width, size.height]);
+
+  // Smoothly animate back to ideal framed angle when Reset View is clicked
   useEffect(() => {
     if (resetSignal > 0) {
-      isResettingRef.current = true;
+      computeAutoFraming(false);
     }
-  }, [resetSignal]);
+  }, [resetSignal, computeAutoFraming]);
 
   useFrame((_, delta) => {
-    if (!isResettingRef.current || !controlsRef.current) return;
+    if (!isAnimatingRef.current || !controlsRef.current) return;
     const t = Math.min(1, delta * 6.5);
-    camera.position.lerp(DEFAULT_CAMERA_POS, t);
-    controlsRef.current.target.lerp(DEFAULT_TARGET, t);
+    camera.position.lerp(desiredPosRef.current, t);
+    controlsRef.current.target.lerp(desiredTargetRef.current, t);
     controlsRef.current.update();
 
     if (
-      camera.position.distanceTo(DEFAULT_CAMERA_POS) < 0.03 &&
-      controlsRef.current.target.distanceTo(DEFAULT_TARGET) < 0.02
+      camera.position.distanceTo(desiredPosRef.current) < 0.03 &&
+      controlsRef.current.target.distanceTo(desiredTargetRef.current) < 0.02
     ) {
-      camera.position.copy(DEFAULT_CAMERA_POS);
-      controlsRef.current.target.copy(DEFAULT_TARGET);
+      camera.position.copy(desiredPosRef.current);
+      controlsRef.current.target.copy(desiredTargetRef.current);
       controlsRef.current.update();
-      isResettingRef.current = false;
+      isAnimatingRef.current = false;
     }
   });
 
   return (
     <OrbitControls
       ref={controlsRef}
-      target={[DEFAULT_TARGET.x, DEFAULT_TARGET.y, DEFAULT_TARGET.z]}
       enableDamping
       dampingFactor={0.05}
       enablePan={false}
       enableZoom
-      minDistance={2.8}
-      maxDistance={9.2}
+      minDistance={limits.minDistance}
+      maxDistance={limits.maxDistance}
       minPolarAngle={Math.PI * 0.14}
-      maxPolarAngle={Math.PI * 0.485}
+      maxPolarAngle={Math.PI * 0.48}
       autoRotate={autoRotate}
       autoRotateSpeed={0.85}
       rotateSpeed={0.75}
       zoomSpeed={0.85}
       onStart={() => {
-        isResettingRef.current = false;
+        isAnimatingRef.current = false;
       }}
     />
   );
@@ -152,15 +222,15 @@ function LuxuryGarageEnvironment() {
   return (
     <>
       <color attach="background" args={["#1D1D1B"]} />
-      <fog attach="fog" args={["#1D1D1B", 9.5, 22]} />
+      <fog attach="fog" args={["#1D1D1B", 13, 28]} />
 
       {/* Studio Key, Rim, and Soft Ambient Illumination */}
-      <ambientLight intensity={0.35} />
+      <ambientLight intensity={0.38} />
       <spotLight
-        position={[5.5, 7.5, 5.0]}
+        position={[6.0, 8.2, 5.5]}
         angle={0.48}
         penumbra={0.9}
-        intensity={90}
+        intensity={105}
         color="#fffaf0"
         castShadow
         shadow-mapSize-width={1024}
@@ -168,66 +238,62 @@ function LuxuryGarageEnvironment() {
         shadow-bias={-0.0002}
       />
       <spotLight
-        position={[-6.0, 5.0, -5.5]}
+        position={[-6.5, 5.2, -5.8]}
         angle={0.55}
         penumbra={1}
-        intensity={45}
+        intensity={52}
         color="#FFBD00"
       />
-      <directionalLight position={[0, 6, -4]} intensity={0.9} color="#dbe8ff" />
+      <directionalLight position={[0, 6.5, -4.5]} intensity={0.95} color="#dbe8ff" />
 
       {/* Procedural Studio Reflections via Lightformers (Zero External HDR CDN) */}
       <Environment resolution={256} frames={1}>
-        {/* Main overhead softbox */}
         <Lightformer
           form="rect"
-          intensity={3.6}
+          intensity={3.8}
           color="#ffffff"
-          scale={[8, 2.2, 1]}
-          position={[0, 5.2, 0]}
+          scale={[9, 2.4, 1]}
+          position={[0, 5.4, 0]}
           rotation={[Math.PI / 2, 0, 0]}
         />
-        {/* Secondary parallel overhead LED strips */}
         <Lightformer
           form="rect"
-          intensity={2.4}
+          intensity={2.6}
           color="#f8f6f0"
-          scale={[7, 0.55, 1]}
-          position={[0, 4.8, 2.8]}
+          scale={[8, 0.55, 1]}
+          position={[0, 5.0, 3.0]}
           rotation={[Math.PI / 2.2, 0, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={2.4}
+          intensity={2.6}
           color="#f8f6f0"
-          scale={[7, 0.55, 1]}
-          position={[0, 4.8, -2.8]}
+          scale={[8, 0.55, 1]}
+          position={[0, 5.0, -3.0]}
           rotation={[Math.PI / 1.85, 0, 0]}
         />
-        {/* Warm JOY Gold architectural rim accent strip */}
         <Lightformer
           form="rect"
-          intensity={2.8}
+          intensity={3.0}
           color="#FFBD00"
-          scale={[6.5, 0.45, 1]}
-          position={[-5.5, 2.2, -3.5]}
+          scale={[7, 0.45, 1]}
+          position={[-5.8, 2.2, -3.8]}
           target={[0, 0.6, 0]}
         />
-        {/* Cool side fill panel for crisp fender highlights */}
         <Lightformer
           form="rect"
-          intensity={1.7}
+          intensity={1.9}
           color="#cfe0ff"
-          scale={[6, 2.0, 1]}
-          position={[5.8, 2.0, 3.2]}
+          scale={[6.5, 2.0, 1]}
+          position={[6.0, 2.0, 3.5]}
           target={[0, 0.6, 0]}
         />
       </Environment>
 
       {/* Visible Architectural Overhead LED Light Strips in Studio Ceiling */}
-      <group position={[0, 4.35, 0]}>
-        <mesh position={[0, 0, -1.65]}>
-          <boxGeometry args={[5.8, 0.05, 0.36]} />
+      <group position={[0, 4.75, 0]}>
+        <mesh position={[0, 0, -1.75]}>
+          <boxGeometry args={[6.2, 0.05, 0.36]} />
           <meshStandardMaterial
             color="#ffffff"
             emissive="#fffdf7"
@@ -235,8 +301,8 @@ function LuxuryGarageEnvironment() {
             toneMapped={false}
           />
         </mesh>
-        <mesh position={[0, 0, 1.65]}>
-          <boxGeometry args={[5.8, 0.05, 0.36]} />
+        <mesh position={[0, 0, 1.75]}>
+          <boxGeometry args={[6.2, 0.05, 0.36]} />
           <meshStandardMaterial
             color="#ffffff"
             emissive="#fffdf7"
@@ -244,9 +310,8 @@ function LuxuryGarageEnvironment() {
             toneMapped={false}
           />
         </mesh>
-        {/* Subtle Gold Architectural Center Accent Bar */}
         <mesh position={[0, 0.02, 0]}>
-          <boxGeometry args={[4.4, 0.03, 0.08]} />
+          <boxGeometry args={[4.6, 0.03, 0.08]} />
           <meshStandardMaterial
             color="#FFBD00"
             emissive="#FFBD00"
@@ -258,7 +323,7 @@ function LuxuryGarageEnvironment() {
 
       {/* Reflective Dark Luxury Showroom Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]} receiveShadow>
-        <planeGeometry args={[40, 40]} />
+        <planeGeometry args={[48, 48]} />
         <MeshReflectorMaterial
           blur={[320, 100]}
           resolution={512}
@@ -274,13 +339,13 @@ function LuxuryGarageEnvironment() {
         />
       </mesh>
 
-      {/* Subtle Showroom Turntable Rings on the Floor */}
+      {/* Subtle Showroom Turntable Rings */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.003, 0]}>
-        <ringGeometry args={[3.18, 3.215, 96]} />
+        <ringGeometry args={[3.28, 3.315, 96]} />
         <meshBasicMaterial color="#FFBD00" transparent opacity={0.45} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}>
-        <ringGeometry args={[2.86, 2.875, 96]} />
+        <ringGeometry args={[2.95, 2.965, 96]} />
         <meshBasicMaterial color="#434343" transparent opacity={0.65} />
       </mesh>
 
@@ -288,9 +353,9 @@ function LuxuryGarageEnvironment() {
       <ContactShadows
         position={[0, 0.005, 0]}
         opacity={0.78}
-        scale={11}
+        scale={12}
         blur={2.1}
-        far={3.5}
+        far={3.8}
         resolution={512}
         color="#000000"
       />
@@ -307,12 +372,14 @@ export function Car3DShowroomCanvas({
   const { lang } = useI18n();
   const hud = HUD_TEXT[lang] || HUD_TEXT.en;
 
+  const carGroupRef = useRef<THREE.Group | null>(null);
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const [autoRotate, setAutoRotate] = useState(true);
   const [resetSignal, setResetSignal] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const hasCustomGlb = Boolean(modelUrl && modelUrl.trim().length > 0);
+  const framingKey = `${bodyType}:${modelUrl || ""}`;
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -350,14 +417,10 @@ export function Car3DShowroomCanvas({
           shadows
           dpr={[1, 2]}
           camera={{
-            position: [
-              DEFAULT_CAMERA_POS.x,
-              DEFAULT_CAMERA_POS.y,
-              DEFAULT_CAMERA_POS.z,
-            ],
-            fov: 36,
+            position: INITIAL_CAMERA_POS,
+            fov: 40,
             near: 0.1,
-            far: 60,
+            far: 80,
           }}
           gl={{
             antialias: true,
@@ -368,20 +431,25 @@ export function Car3DShowroomCanvas({
         >
           <LuxuryGarageEnvironment />
 
-          {hasCustomGlb && modelUrl ? (
-            <GlbErrorBoundary fallback={fallbackSilhouette}>
-              <Suspense fallback={fallbackSilhouette}>
-                <CustomGlbModel modelUrl={modelUrl} />
-              </Suspense>
-            </GlbErrorBoundary>
-          ) : (
-            fallbackSilhouette
-          )}
+          <group ref={carGroupRef}>
+            {hasCustomGlb && modelUrl ? (
+              <GlbErrorBoundary fallback={fallbackSilhouette}>
+                <Suspense fallback={fallbackSilhouette}>
+                  <CustomGlbModel modelUrl={modelUrl} />
+                </Suspense>
+              </GlbErrorBoundary>
+            ) : (
+              fallbackSilhouette
+            )}
+          </group>
 
           <ShowroomCameraRig
+            carGroupRef={carGroupRef}
             controlsRef={controlsRef}
             resetSignal={resetSignal}
             autoRotate={autoRotate}
+            isFullscreen={isFullscreen}
+            framingKey={framingKey}
           />
         </Canvas>
 
@@ -420,7 +488,7 @@ export function Car3DShowroomCanvas({
           </button>
         </div>
 
-        {/* Fullscreen Vehicle Title Pill (Bottom-Start) */}
+        {/* Fullscreen Vehicle Title Pill */}
         {isFullscreen && (
           <div className="pointer-events-none absolute bottom-4 start-4 z-10 rounded-full border border-[#434343] bg-[#1D1D1B]/85 px-4 py-1.5 text-xs font-bold text-white backdrop-blur-md">
             {carName}
