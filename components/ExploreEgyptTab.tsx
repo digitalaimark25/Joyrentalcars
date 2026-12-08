@@ -618,8 +618,8 @@ export function ExploreEgyptTab({
                     </div>
                   </div>
 
-                  {/* Glowing Gold Primary CTA Footer */}
-                  <div className="border-t border-[#434343]/70 bg-[#111110] px-5 pt-3.5 pb-[calc(0.95rem+env(safe-area-inset-bottom))]">
+                  {/* Glowing Gold Primary CTA Footer (clears fixed Mobile Bottom Nav Bar) */}
+                  <div className="shrink-0 border-t border-[#434343]/70 bg-[#111110] px-5 pt-3.5 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-4">
                     <button
                       id="explore-book-private-ride-btn"
                       type="button"
