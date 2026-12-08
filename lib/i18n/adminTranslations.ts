@@ -53,6 +53,12 @@ export interface AdminTranslations {
     datesLabel: string;
     pickupLabel: string;
     tripPlanLabel: string;
+    advertisingCampaignBadge: string;
+    brandOrEventLabel: string;
+    wrappingServiceLabel: string;
+    wrappingFull: string;
+    wrappingUnwrapped: string;
+    campaignDetailsLabel: string;
     statusPrefix: string;
     whatsapp: string;
     call: string;
@@ -228,6 +234,12 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       datesLabel: "Dates:",
       pickupLabel: "Pick-up:",
       tripPlanLabel: "Trip Plan:",
+      advertisingCampaignBadge: "Advertising Campaign",
+      brandOrEventLabel: "Brand / Event:",
+      wrappingServiceLabel: "Wrapping Service:",
+      wrappingFull: "Full Design & Wrap",
+      wrappingUnwrapped: "Unwrapped (External)",
+      campaignDetailsLabel: "Campaign Details:",
       statusPrefix: "Status:",
       whatsapp: "WhatsApp",
       call: "Call",
@@ -411,6 +423,12 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       datesLabel: "التواريخ:",
       pickupLabel: "موقع الاستلام:",
       tripPlanLabel: "خطة الرحلة:",
+      advertisingCampaignBadge: "حملة دعائية",
+      brandOrEventLabel: "البراند / الفعالية:",
+      wrappingServiceLabel: "خدمة التغليف:",
+      wrappingFull: "تصميم وتغليف شامل",
+      wrappingUnwrapped: "بدون تغليف (تجهيز خارجي)",
+      campaignDetailsLabel: "تفاصيل الحملة:",
       statusPrefix: "الحالة:",
       whatsapp: "واتساب",
       call: "اتصال",

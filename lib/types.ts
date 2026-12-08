@@ -86,6 +86,7 @@ export interface GalleryItem {
 export type ReservationStatus = "new" | "contacted" | "confirmed" | "cancelled";
 export type BookingPurpose = "wedding" | "tourism" | "advertising";
 export type ServiceDurationType = "transfer" | "full_day";
+export type WrappingServiceType = "full_service" | "unwrapped";
 
 export interface Reservation {
   id: string;
@@ -103,6 +104,9 @@ export interface Reservation {
   destination: string;
   bookingPurpose?: BookingPurpose;
   serviceDurationType?: ServiceDurationType;
+  brandOrEventName?: string;
+  wrappingServiceRequired?: WrappingServiceType;
+  campaignDetails?: string;
   language: LanguageCode;
   status: ReservationStatus;
   createdAt?: { seconds: number; nanoseconds: number } | string | null;

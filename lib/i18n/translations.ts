@@ -98,6 +98,17 @@ export interface TranslationDictionary {
     purposeTourismSubtitle: string;
     purposeAdvertisingTitle: string;
     purposeAdvertisingSubtitle: string;
+    campaignSectionTitle: string;
+    brandOrEventLabel: string;
+    brandOrEventPlaceholder: string;
+    wrappingServiceTitle: string;
+    wrappingServiceSubtitle: string;
+    wrappingFullTitle: string;
+    wrappingFullSubtitle: string;
+    wrappingUnwrappedTitle: string;
+    wrappingUnwrappedSubtitle: string;
+    campaignDetailsLabel: string;
+    campaignDetailsPlaceholder: string;
     serviceTypeLabel: string;
     serviceTransferTitle: string;
     serviceTransferSubtitle: string;
@@ -277,6 +288,21 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       purposeTourismSubtitle: "Tours & Sightseeing",
       purposeAdvertisingTitle: "Advertising",
       purposeAdvertisingSubtitle: "Brand Campaigns & Activations",
+      campaignSectionTitle: "Campaign & Activation Details",
+      brandOrEventLabel: "Brand or Event Name",
+      brandOrEventPlaceholder: "e.g., Red Bull, promotional launch, brand event...",
+      wrappingServiceTitle: "Design & Wrapping Service",
+      wrappingServiceSubtitle:
+        "Do you need us to design & wrap the vehicle, or take it unwrapped?",
+      wrappingFullTitle: "Full Design & Wrapping Service",
+      wrappingFullSubtitle:
+        "We handle design, print, and full wrap application for your brand",
+      wrappingUnwrappedTitle: "Unwrapped (Self-Handle)",
+      wrappingUnwrappedSubtitle:
+        "Take the vehicle stock and manage wrapping externally",
+      campaignDetailsLabel: "Additional Campaign Details",
+      campaignDetailsPlaceholder:
+        "Any extra details about the event, targeted cities, or wrapping vision...",
       serviceTypeLabel: "Service Type",
       serviceTransferTitle: "Single Transfer",
       serviceTransferSubtitle: "Point-to-point drop-off",
@@ -447,6 +473,21 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       purposeTourismSubtitle: "جولات ورحلات سياحية",
       purposeAdvertisingTitle: "دعاية وإعلان",
       purposeAdvertisingSubtitle: "حملات ترويجية وتنشيط علامات تجارية",
+      campaignSectionTitle: "تفاصيل الحملة الدعائية",
+      brandOrEventLabel: "اسم العلامة التجارية أو الفعالية",
+      brandOrEventPlaceholder: "مثال: ريد بل، حملة ترويجية، إيفنت افتتاح...",
+      wrappingServiceTitle: "خدمة التصميم والتغليف",
+      wrappingServiceSubtitle:
+        "هل تحتاج إلى تصميم وتغليف السيارة، أم ستستلمها بدون تغليف؟",
+      wrappingFullTitle: "خدمة التصميم والتغليف الشاملة",
+      wrappingFullSubtitle:
+        "سنقوم بتصميم وطباعة وتركيب التغليف بالكامل لعلامتك التجارية",
+      wrappingUnwrappedTitle: "استلام بدون تغليف",
+      wrappingUnwrappedSubtitle:
+        "ستقوم بتغليف السيارة بنفسك / في مكان خارجي",
+      campaignDetailsLabel: "تفاصيل أو متطلبات إضافية للحملة",
+      campaignDetailsPlaceholder:
+        "أي تفاصيل إضافية عن الفعالية، المدن المستهدفة، أو فكرة التغليف...",
       serviceTypeLabel: "نوع الخدمة والمدة",
       serviceTransferTitle: "توصيلة فقط",
       serviceTransferSubtitle: "توصيلة من نقطة إلى أخرى",
@@ -617,6 +658,21 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       purposeTourismSubtitle: "Circuits & Excursions",
       purposeAdvertisingTitle: "Publicité",
       purposeAdvertisingSubtitle: "Campagnes & Activations de Marque",
+      campaignSectionTitle: "Détails de la Campagne & Activation",
+      brandOrEventLabel: "Nom de la Marque ou de l'Événement",
+      brandOrEventPlaceholder: "ex. Red Bull, lancement promo, événement...",
+      wrappingServiceTitle: "Service de Design & Covering",
+      wrappingServiceSubtitle:
+        "Souhaitez-vous que nous réalisions le design et le covering, ou prendre le véhicule nu ?",
+      wrappingFullTitle: "Service Complet Design & Covering",
+      wrappingFullSubtitle:
+        "Nous gérons le design, l'impression et la pose complète pour votre marque",
+      wrappingUnwrappedTitle: "Sans Covering (Gestion Externe)",
+      wrappingUnwrappedSubtitle:
+        "Prenez le véhicule d'origine et gérez le covering en externe",
+      campaignDetailsLabel: "Détails Supplémentaires de la Campagne",
+      campaignDetailsPlaceholder:
+        "Détails sur l'événement, les villes ciblées ou la vision créative...",
       serviceTypeLabel: "Type de Service",
       serviceTransferTitle: "Transfert Simple",
       serviceTransferSubtitle: "Trajet d’un point à un autre",
@@ -787,6 +843,21 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       purposeTourismSubtitle: "Touren & Sightseeing",
       purposeAdvertisingTitle: "Werbung",
       purposeAdvertisingSubtitle: "Markenkampagnen & Aktivierungen",
+      campaignSectionTitle: "Kampagnen- & Aktivierungsdetails",
+      brandOrEventLabel: "Marken- oder Eventname",
+      brandOrEventPlaceholder: "z. B. Red Bull, Produktlaunch, Markenevent...",
+      wrappingServiceTitle: "Design- & Folierungsservice",
+      wrappingServiceSubtitle:
+        "Benötigen Sie Design & Folierung durch uns, oder übernehmen Sie das Fahrzeug unfoliert?",
+      wrappingFullTitle: "Komplettservice Design & Folierung",
+      wrappingFullSubtitle:
+        "Wir übernehmen Design, Druck und komplette Folierung für Ihre Marke",
+      wrappingUnwrappedTitle: "Unfoliert (Eigenregie)",
+      wrappingUnwrappedSubtitle:
+        "Fahrzeug im Serienzustand übernehmen und extern folieren lassen",
+      campaignDetailsLabel: "Zusätzliche Kampagnendetails",
+      campaignDetailsPlaceholder:
+        "Weitere Angaben zum Event, Zielstädten oder Folierungskonzept...",
       serviceTypeLabel: "Serviceart",
       serviceTransferTitle: "Einzeltransfer",
       serviceTransferSubtitle: "Punkt-zu-Punkt-Fahrt",
@@ -957,6 +1028,21 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       purposeTourismSubtitle: "Tour & Visite Guidate",
       purposeAdvertisingTitle: "Pubblicità",
       purposeAdvertisingSubtitle: "Campagne & Attivazioni Brand",
+      campaignSectionTitle: "Dettagli Campagna & Attivazione",
+      brandOrEventLabel: "Nome Brand o Evento",
+      brandOrEventPlaceholder: "es. Red Bull, lancio promozionale, evento...",
+      wrappingServiceTitle: "Servizio Design & Wrapping",
+      wrappingServiceSubtitle:
+        "Hai bisogno che progettiamo e rivestiamo il veicolo, o preferisci ritirarlo senza wrap?",
+      wrappingFullTitle: "Servizio Completo Design & Wrapping",
+      wrappingFullSubtitle:
+        "Ci occupiamo di grafica, stampa e applicazione completa per il tuo brand",
+      wrappingUnwrappedTitle: "Senza Wrap (Gestione Autonoma)",
+      wrappingUnwrappedSubtitle:
+        "Ritira il veicolo stock e gestisci il wrapping esternamente",
+      campaignDetailsLabel: "Dettagli Aggiuntivi della Campagna",
+      campaignDetailsPlaceholder:
+        "Eventuali dettagli su evento, città target o idea grafica...",
       serviceTypeLabel: "Tipo di Servizio",
       serviceTransferTitle: "Transfer Singolo",
       serviceTransferSubtitle: "Trasferimento da punto a punto",
@@ -1127,6 +1213,21 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       purposeTourismSubtitle: "Туры и Экскурсии",
       purposeAdvertisingTitle: "Реклама",
       purposeAdvertisingSubtitle: "Бренд-кампании и Промо-акции",
+      campaignSectionTitle: "Детали Рекламной Кампании",
+      brandOrEventLabel: "Название Бренда или Мероприятия",
+      brandOrEventPlaceholder: "напр., Red Bull, промо-запуск, бренд-ивент...",
+      wrappingServiceTitle: "Услуга Дизайна и Оклейки",
+      wrappingServiceSubtitle:
+        "Нужен ли вам дизайн и оклейка авто под ключ, или вы заберете авто без оклейки?",
+      wrappingFullTitle: "Дизайн и Оклейка Под Ключ",
+      wrappingFullSubtitle:
+        "Мы выполним дизайн, печать и полную оклейку под ваш бренд",
+      wrappingUnwrappedTitle: "Без Оклейки (Своими Силами)",
+      wrappingUnwrappedSubtitle:
+        "Заберите стоковый автомобиль и выполните оклейку самостоятельно",
+      campaignDetailsLabel: "Дополнительные Детали Кампании",
+      campaignDetailsPlaceholder:
+        "Подробности о мероприятии, городах проведения или идее оклейки...",
       serviceTypeLabel: "Тип Услуги",
       serviceTransferTitle: "Один Трансфер",
       serviceTransferSubtitle: "Поездка из точки в точку",

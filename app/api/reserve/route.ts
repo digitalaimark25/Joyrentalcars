@@ -9,10 +9,13 @@ interface ReserveBody {
   fullPhone: string;
   pickupDate: string;
   returnDate: string;
-  pickupLocation: string;
+  pickupLocation?: string;
   destination?: string;
   bookingPurpose?: "wedding" | "tourism" | "advertising";
   serviceDurationType?: "transfer" | "full_day";
+  brandOrEventName?: string;
+  wrappingServiceRequired?: "full_service" | "unwrapped";
+  campaignDetails?: string;
   language?: string;
 }
 
@@ -27,7 +30,7 @@ function escapeHtml(input: string): string {
 function formatPurpose(purpose?: string): string | null {
   if (purpose === "wedding") return "Wedding / زفاف";
   if (purpose === "tourism") return "Tourism / سياحي";
-  if (purpose === "advertising") return "Advertising / دعاية وإعلان";
+  if (purpose === "advertising") return "Advertising Campaign / حملة دعائية";
   return null;
 }
 
@@ -37,9 +40,18 @@ function formatServiceType(serviceType?: string): string | null {
   return null;
 }
 
+function formatWrappingService(wrapping?: string): string | null {
+  if (wrapping === "full_service")
+    return "Full Design & Wrapping / تصميم وتغليف شامل";
+  if (wrapping === "unwrapped")
+    return "Unwrapped (Self-Handle) / بدون تغليف (تجهيز خارجي)";
+  return null;
+}
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as Partial<ReserveBody>;
+    const isAdvertising = body.bookingPurpose === "advertising";
 
     if (
       !body.carName ||
@@ -47,7 +59,8 @@ export async function POST(request: Request) {
       !body.fullPhone ||
       !body.pickupDate ||
       !body.returnDate ||
-      !body.pickupLocation
+      (!isAdvertising && !body.pickupLocation) ||
+      (isAdvertising && !body.brandOrEventName)
     ) {
       return NextResponse.json(
         { error: "Missing required reservation fields." },
@@ -58,10 +71,19 @@ export async function POST(request: Request) {
     const cleanedPhone = body.fullPhone.replace(/[^\d]/g, "");
     const purposeLabel = formatPurpose(body.bookingPurpose);
     const serviceLabel = formatServiceType(body.serviceDurationType);
-    const summaryParts = [purposeLabel, serviceLabel].filter(Boolean).join(" • ");
+    const wrappingLabel = formatWrappingService(body.wrappingServiceRequired);
+    const summaryParts = [
+      purposeLabel,
+      isAdvertising ? wrappingLabel : serviceLabel,
+    ]
+      .filter(Boolean)
+      .join(" • ");
 
+    const brandSnippet = body.brandOrEventName
+      ? ` — ${body.brandOrEventName}`
+      : "";
     const waPrefill = encodeURIComponent(
-      `Hello ${body.fullName}, thank you for contacting JOY Car Rental regarding ${body.carName}${
+      `Hello ${body.fullName}, thank you for contacting JOY Car Rental regarding ${body.carName}${brandSnippet}${
         summaryParts ? ` (${summaryParts})` : ""
       } from ${body.pickupDate} to ${body.returnDate}.`
     );
@@ -80,18 +102,33 @@ export async function POST(request: Request) {
     }
 
     const message = [
-      `🚘 <b>NEW JOY CAR RENTAL INQUIRY</b>`,
+      isAdvertising
+        ? `📢 <b>NEW ADVERTISING CAMPAIGN INQUIRY</b>`
+        : `🚘 <b>NEW JOY CAR RENTAL INQUIRY</b>`,
       ``,
       `<b>Selected Car:</b> ${escapeHtml(body.carName)}`,
       purposeLabel ? `<b>Purpose:</b> ${escapeHtml(purposeLabel)}` : null,
-      serviceLabel ? `<b>Service Type:</b> ${escapeHtml(serviceLabel)}` : null,
+      body.brandOrEventName
+        ? `<b>Brand / Event:</b> ${escapeHtml(body.brandOrEventName)}`
+        : null,
+      wrappingLabel
+        ? `<b>Wrapping Service:</b> ${escapeHtml(wrappingLabel)}`
+        : null,
+      !isAdvertising && serviceLabel
+        ? `<b>Service Type:</b> ${escapeHtml(serviceLabel)}`
+        : null,
       `<b>Client Name:</b> ${escapeHtml(body.fullName)}`,
       body.email ? `<b>Email:</b> ${escapeHtml(body.email)}` : null,
       `<b>Phone:</b> ${escapeHtml(body.fullPhone)}`,
       `<b>WhatsApp:</b> <a href="${whatsappUrl}">Chat on WhatsApp</a>`,
       ``,
       `<b>Dates:</b> ${escapeHtml(body.pickupDate)} → ${escapeHtml(body.returnDate)}`,
-      `<b>Pick-up Location:</b> ${escapeHtml(body.pickupLocation)}`,
+      body.pickupLocation
+        ? `<b>Pick-up Location:</b> ${escapeHtml(body.pickupLocation)}`
+        : null,
+      body.campaignDetails
+        ? `<b>Campaign Details:</b> ${escapeHtml(body.campaignDetails)}`
+        : null,
       body.destination
         ? `<b>Destination / Plan:</b> ${escapeHtml(body.destination)}`
         : null,

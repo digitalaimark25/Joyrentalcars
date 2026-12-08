@@ -12,12 +12,16 @@ import {
   Navigation,
   Clock,
   Check,
+  Palette,
+  Car as CarIcon,
+  Sparkles,
 } from "lucide-react";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import type {
   BookingPurpose,
   Car,
   ServiceDurationType,
+  WrappingServiceType,
 } from "@/lib/types";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
 import { useI18n } from "@/lib/i18n/context";
@@ -56,10 +60,17 @@ export function ReservationModal({
 }: ReservationModalProps) {
   const { t, lang } = useI18n();
 
-  const [bookingPurpose, setBookingPurpose] =
-    useState<BookingPurpose>(initialPurpose);
+  const isAdvertisingOnlyVehicle = car.catalogueCategory === "advertising";
+  const [bookingPurpose, setBookingPurpose] = useState<BookingPurpose>(
+    isAdvertisingOnlyVehicle ? "advertising" : initialPurpose
+  );
   const [serviceDurationType, setServiceDurationType] =
     useState<ServiceDurationType>("full_day");
+  const [brandOrEventName, setBrandOrEventName] = useState("");
+  const [wrappingServiceRequired, setWrappingServiceRequired] =
+    useState<WrappingServiceType>("full_service");
+  const [campaignDetails, setCampaignDetails] = useState("");
+
   const [fullName, setFullName] = useState("");
   const [countryCode, setCountryCode] = useState("+20");
   const [phone, setPhone] = useState("");
@@ -73,17 +84,23 @@ export function ReservationModal({
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
+  const isAdvertisingMode =
+    isAdvertisingOnlyVehicle || bookingPurpose === "advertising";
+
   const selectedPurposeTitle =
     bookingPurpose === "wedding"
       ? t.reservation.purposeWeddingTitle
-      : bookingPurpose === "advertising"
+      : isAdvertisingMode
       ? t.reservation.purposeAdvertisingTitle
       : t.reservation.purposeTourismTitle;
 
-  const selectedServiceTitle =
-    serviceDurationType === "transfer"
-      ? t.reservation.serviceTransferTitle
-      : t.reservation.serviceFullDayTitle;
+  const selectedServiceTitle = isAdvertisingMode
+    ? wrappingServiceRequired === "full_service"
+      ? t.reservation.wrappingFullTitle
+      : t.reservation.wrappingUnwrappedTitle
+    : serviceDurationType === "transfer"
+    ? t.reservation.serviceTransferTitle
+    : t.reservation.serviceFullDayTitle;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,8 +111,14 @@ export function ReservationModal({
     const trimmedEmail = email.trim();
     const trimmedPickup = pickupLocation.trim();
     const trimmedDest = destination.trim();
+    const trimmedBrand = brandOrEventName.trim();
+    const trimmedCampaignDetails = campaignDetails.trim();
 
-    if (!trimmedName || !trimmedPhone || !trimmedPickup) {
+    if (
+      !trimmedName ||
+      !trimmedPhone ||
+      (isAdvertisingMode ? !trimmedBrand : !trimmedPickup)
+    ) {
       setError(t.reservation.requiredError);
       return;
     }
@@ -112,12 +135,15 @@ export function ReservationModal({
 
     const cleanedLocal = trimmedPhone.replace(/^0+/, "").replace(/[^\d]/g, "");
     const fullPhone = `${countryCode}${cleanedLocal}`;
+    const effectivePurpose: BookingPurpose = isAdvertisingMode
+      ? "advertising"
+      : bookingPurpose;
 
     setSubmitting(true);
     try {
       // 1. Save to Firestore (reservations collection) when configured
       if (isFirebaseConfigured && db) {
-        await addDoc(collection(db, "reservations"), {
+        const docPayload: Record<string, unknown> = {
           carId: car.id,
           carName: car.name,
           carImage: car.coverImage,
@@ -128,14 +154,23 @@ export function ReservationModal({
           email: trimmedEmail,
           pickupDate,
           returnDate,
-          pickupLocation: trimmedPickup,
-          destination: trimmedDest,
-          bookingPurpose,
-          serviceDurationType,
+          pickupLocation: isAdvertisingMode ? "" : trimmedPickup,
+          destination: isAdvertisingMode ? "" : trimmedDest,
+          bookingPurpose: effectivePurpose,
           language: lang,
           status: "new",
           createdAt: serverTimestamp(),
-        });
+        };
+
+        if (isAdvertisingMode) {
+          docPayload.brandOrEventName = trimmedBrand;
+          docPayload.wrappingServiceRequired = wrappingServiceRequired;
+          docPayload.campaignDetails = trimmedCampaignDetails;
+        } else {
+          docPayload.serviceDurationType = serviceDurationType;
+        }
+
+        await addDoc(collection(db, "reservations"), docPayload);
       }
 
       // 2. Trigger Telegram Bot API notification via /api/reserve
@@ -151,10 +186,16 @@ export function ReservationModal({
           email: trimmedEmail,
           pickupDate,
           returnDate,
-          pickupLocation: trimmedPickup,
-          destination: trimmedDest,
-          bookingPurpose,
-          serviceDurationType,
+          pickupLocation: isAdvertisingMode ? "" : trimmedPickup,
+          destination: isAdvertisingMode ? "" : trimmedDest,
+          bookingPurpose: effectivePurpose,
+          ...(isAdvertisingMode
+            ? {
+                brandOrEventName: trimmedBrand,
+                wrappingServiceRequired,
+                campaignDetails: trimmedCampaignDetails,
+              }
+            : { serviceDurationType }),
           language: lang,
         }),
       });
@@ -247,6 +288,12 @@ export function ReservationModal({
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFBD00]/50 bg-[#FFBD00]/12 px-3 py-1 text-xs font-bold text-[#FFBD00]">
                   {selectedPurposeTitle} • {selectedServiceTitle}
                 </span>
+                {isAdvertisingMode && brandOrEventName.trim() && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#434343] bg-[#1D1D1B] px-3 py-1 text-xs font-semibold text-white">
+                    <Megaphone className="h-3 w-3 text-[#FFBD00]" />
+                    <span>{brandOrEventName.trim()}</span>
+                  </span>
+                )}
               </div>
             </div>
 
@@ -292,7 +339,22 @@ export function ReservationModal({
               </div>
             )}
 
-            {/* STEP 1 (TOP): BOOKING PURPOSE CARD SELECTOR */}
+            {/* STEP 1 (TOP): BOOKING PURPOSE SELECTOR (Hidden for Advertising-only cars, replaced by Campaign Badge) */}
+            {isAdvertisingOnlyVehicle ? (
+              <div className="flex items-center gap-3 rounded-2xl border border-[#D4AF37]/50 bg-gradient-to-r from-[#FFBD00]/12 via-[#262623] to-[#262623] px-4 py-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFBD00] text-[#1D1D1B]">
+                  <Megaphone className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-white">
+                    {t.reservation.purposeAdvertisingTitle}
+                  </p>
+                  <p className="text-xs text-[#B5B5B0]">
+                    {t.reservation.purposeAdvertisingSubtitle}
+                  </p>
+                </div>
+              </div>
+            ) : (
             <div>
               <label className="mb-2 block text-xs font-bold tracking-wide text-[#FFBD00] uppercase">
                 {t.reservation.bookingPurposeLabel}
@@ -379,6 +441,7 @@ export function ReservationModal({
                 );
               })()}
             </div>
+            )}
 
             {/* Full Name */}
             <div>
@@ -467,106 +530,226 @@ export function ReservationModal({
               />
             </div>
 
-            {/* BELOW DATES: SERVICE TYPE / DURATION TWO-CARD SELECTOR */}
-            <div>
-              <label className="mb-2 block text-xs font-bold tracking-wide text-[#FFBD00] uppercase">
-                {t.reservation.serviceTypeLabel}
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  {
-                    value: "transfer" as ServiceDurationType,
-                    icon: Navigation,
-                    title: t.reservation.serviceTransferTitle,
-                    subtitle: t.reservation.serviceTransferSubtitle,
-                  },
-                  {
-                    value: "full_day" as ServiceDurationType,
-                    icon: Clock,
-                    title: t.reservation.serviceFullDayTitle,
-                    subtitle: t.reservation.serviceFullDaySubtitle,
-                  },
-                ].map((opt) => {
-                  const Icon = opt.icon;
-                  const active = serviceDurationType === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      id={`service-${opt.value}-card`}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setServiceDurationType(opt.value)}
-                      className={`relative flex flex-col items-start rounded-2xl border p-3.5 text-start transition-all duration-200 active:scale-[0.98] sm:p-4 cursor-pointer ${
-                        active
-                          ? "border-[#FFBD00] bg-[#FFBD00]/12 shadow-md shadow-[#FFBD00]/10"
-                          : "border-[#434343] bg-[#262623] hover:border-[#FFBD00]/50"
-                      }`}
-                    >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span
-                          className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+            {isAdvertisingMode ? (
+              /* DEDICATED CAMPAIGN & ACTIVATION DETAILS SECTION */
+              <div className="space-y-5 rounded-2xl border border-[#D4AF37]/45 bg-gradient-to-b from-[#262623] to-[#1A1A18] p-4 sm:p-5">
+                <div className="flex items-center gap-2.5 border-b border-[#434343]/70 pb-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFBD00]/15 text-[#FFBD00] ring-1 ring-[#D4AF37]/40">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
+                  <h3 className="text-sm font-bold tracking-wide text-[#FFBD00] uppercase">
+                    {t.reservation.campaignSectionTitle}
+                  </h3>
+                </div>
+
+                {/* 1. Brand or Event Name (Required) */}
+                <div>
+                  <label
+                    htmlFor="res-brand-event"
+                    className="mb-1.5 block text-xs font-semibold text-[#D4D4CF]"
+                  >
+                    {t.reservation.brandOrEventLabel}{" "}
+                    <span className="text-[#FFBD00]">*</span>
+                  </label>
+                  <input
+                    id="res-brand-event"
+                    type="text"
+                    required
+                    value={brandOrEventName}
+                    onChange={(e) => setBrandOrEventName(e.target.value)}
+                    placeholder={t.reservation.brandOrEventPlaceholder}
+                    className="w-full rounded-xl border border-[#434343] bg-[#1D1D1B] px-4 py-3 text-sm text-white placeholder-[#7a7a75] focus:border-[#FFBD00] focus:outline-none"
+                  />
+                </div>
+
+                {/* 2. Design & Wrapping Service Two-Card Toggle */}
+                <div>
+                  <label className="block text-xs font-bold tracking-wide text-[#FFBD00] uppercase">
+                    {t.reservation.wrappingServiceTitle}
+                  </label>
+                  <p className="mt-0.5 mb-2.5 text-xs text-[#B5B5B0]">
+                    {t.reservation.wrappingServiceSubtitle}
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {[
+                      {
+                        value: "full_service" as WrappingServiceType,
+                        icon: Palette,
+                        title: t.reservation.wrappingFullTitle,
+                        subtitle: t.reservation.wrappingFullSubtitle,
+                      },
+                      {
+                        value: "unwrapped" as WrappingServiceType,
+                        icon: CarIcon,
+                        title: t.reservation.wrappingUnwrappedTitle,
+                        subtitle: t.reservation.wrappingUnwrappedSubtitle,
+                      },
+                    ].map((opt) => {
+                      const Icon = opt.icon;
+                      const active = wrappingServiceRequired === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          id={`wrapping-${opt.value}-card`}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setWrappingServiceRequired(opt.value)}
+                          className={`relative flex flex-col items-start rounded-2xl border p-3.5 text-start transition-all duration-200 active:scale-[0.98] sm:p-4 cursor-pointer ${
                             active
-                              ? "bg-[#FFBD00] text-[#1D1D1B]"
-                              : "bg-[#1D1D1B] text-[#FFBD00] ring-1 ring-[#434343]"
+                              ? "border-[#FFBD00] bg-[#FFBD00]/12 shadow-md shadow-[#FFBD00]/10"
+                              : "border-[#434343] bg-[#1D1D1B] hover:border-[#FFBD00]/50"
                           }`}
                         >
-                          <Icon className="h-4 w-4" />
-                        </span>
-                        {active && (
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FFBD00] text-[#1D1D1B]">
-                            <Check className="h-3 w-3 stroke-[3]" />
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-2.5 text-sm font-bold text-white sm:text-base">
-                        {opt.title}
-                      </p>
-                      <p className="mt-0.5 text-[11px] leading-snug text-[#B5B5B0] sm:text-xs">
-                        {opt.subtitle}
-                      </p>
-                    </button>
-                  );
-                })}
+                          <div className="flex w-full items-center justify-between gap-2">
+                            <span
+                              className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                                active
+                                  ? "bg-[#FFBD00] text-[#1D1D1B]"
+                                  : "bg-[#262623] text-[#FFBD00] ring-1 ring-[#434343]"
+                              }`}
+                            >
+                              <Icon className="h-4 w-4" />
+                            </span>
+                            {active && (
+                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FFBD00] text-[#1D1D1B]">
+                                <Check className="h-3 w-3 stroke-[3]" />
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-2.5 text-sm font-bold text-white">
+                            {opt.title}
+                          </p>
+                          <p className="mt-0.5 text-[11px] leading-snug text-[#B5B5B0]">
+                            {opt.subtitle}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 3. Additional Campaign Details (Optional Textarea) */}
+                <div>
+                  <label
+                    htmlFor="res-campaign-details"
+                    className="mb-1.5 block text-xs font-semibold text-[#D4D4CF]"
+                  >
+                    {t.reservation.campaignDetailsLabel}
+                  </label>
+                  <textarea
+                    id="res-campaign-details"
+                    rows={3}
+                    value={campaignDetails}
+                    onChange={(e) => setCampaignDetails(e.target.value)}
+                    placeholder={t.reservation.campaignDetailsPlaceholder}
+                    className="w-full resize-none rounded-xl border border-[#434343] bg-[#1D1D1B] px-4 py-3 text-sm text-white placeholder-[#7a7a75] focus:border-[#FFBD00] focus:outline-none"
+                  />
+                </div>
               </div>
-            </div>
+            ) : (
+              <>
+                {/* BELOW DATES: SERVICE TYPE / DURATION TWO-CARD SELECTOR */}
+                <div>
+                  <label className="mb-2 block text-xs font-bold tracking-wide text-[#FFBD00] uppercase">
+                    {t.reservation.serviceTypeLabel}
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      {
+                        value: "transfer" as ServiceDurationType,
+                        icon: Navigation,
+                        title: t.reservation.serviceTransferTitle,
+                        subtitle: t.reservation.serviceTransferSubtitle,
+                      },
+                      {
+                        value: "full_day" as ServiceDurationType,
+                        icon: Clock,
+                        title: t.reservation.serviceFullDayTitle,
+                        subtitle: t.reservation.serviceFullDaySubtitle,
+                      },
+                    ].map((opt) => {
+                      const Icon = opt.icon;
+                      const active = serviceDurationType === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          id={`service-${opt.value}-card`}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setServiceDurationType(opt.value)}
+                          className={`relative flex flex-col items-start rounded-2xl border p-3.5 text-start transition-all duration-200 active:scale-[0.98] sm:p-4 cursor-pointer ${
+                            active
+                              ? "border-[#FFBD00] bg-[#FFBD00]/12 shadow-md shadow-[#FFBD00]/10"
+                              : "border-[#434343] bg-[#262623] hover:border-[#FFBD00]/50"
+                          }`}
+                        >
+                          <div className="flex w-full items-center justify-between gap-2">
+                            <span
+                              className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                                active
+                                  ? "bg-[#FFBD00] text-[#1D1D1B]"
+                                  : "bg-[#1D1D1B] text-[#FFBD00] ring-1 ring-[#434343]"
+                              }`}
+                            >
+                              <Icon className="h-4 w-4" />
+                            </span>
+                            {active && (
+                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FFBD00] text-[#1D1D1B]">
+                                <Check className="h-3 w-3 stroke-[3]" />
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-2.5 text-sm font-bold text-white sm:text-base">
+                            {opt.title}
+                          </p>
+                          <p className="mt-0.5 text-[11px] leading-snug text-[#B5B5B0] sm:text-xs">
+                            {opt.subtitle}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-            {/* Pick-up Location */}
-            <div>
-              <label
-                htmlFor="res-pickup-location"
-                className="mb-1.5 block text-xs font-semibold text-[#D4D4CF]"
-              >
-                {t.reservation.pickupLocation}{" "}
-                <span className="text-[#FFBD00]">*</span>
-              </label>
-              <input
-                id="res-pickup-location"
-                type="text"
-                required
-                value={pickupLocation}
-                onChange={(e) => setPickupLocation(e.target.value)}
-                placeholder={t.reservation.pickupLocationPlaceholder}
-                className="w-full rounded-xl border border-[#434343] bg-[#262623] px-4 py-3 text-sm text-white placeholder-[#7a7a75] focus:border-[#FFBD00] focus:outline-none"
-              />
-            </div>
+                {/* Pick-up Location */}
+                <div>
+                  <label
+                    htmlFor="res-pickup-location"
+                    className="mb-1.5 block text-xs font-semibold text-[#D4D4CF]"
+                  >
+                    {t.reservation.pickupLocation}{" "}
+                    <span className="text-[#FFBD00]">*</span>
+                  </label>
+                  <input
+                    id="res-pickup-location"
+                    type="text"
+                    required
+                    value={pickupLocation}
+                    onChange={(e) => setPickupLocation(e.target.value)}
+                    placeholder={t.reservation.pickupLocationPlaceholder}
+                    className="w-full rounded-xl border border-[#434343] bg-[#262623] px-4 py-3 text-sm text-white placeholder-[#7a7a75] focus:border-[#FFBD00] focus:outline-none"
+                  />
+                </div>
 
-            {/* Destination / Trip Plan */}
-            <div>
-              <label
-                htmlFor="res-destination"
-                className="mb-1.5 block text-xs font-semibold text-[#D4D4CF]"
-              >
-                {t.reservation.destination}
-              </label>
-              <textarea
-                id="res-destination"
-                rows={3}
-                value={destination}
-                onChange={(e) => setDestination(e.target.value)}
-                placeholder={t.reservation.destinationPlaceholder}
-                className="w-full resize-none rounded-xl border border-[#434343] bg-[#262623] px-4 py-3 text-sm text-white placeholder-[#7a7a75] focus:border-[#FFBD00] focus:outline-none"
-              />
-            </div>
+                {/* Destination / Trip Plan */}
+                <div>
+                  <label
+                    htmlFor="res-destination"
+                    className="mb-1.5 block text-xs font-semibold text-[#D4D4CF]"
+                  >
+                    {t.reservation.destination}
+                  </label>
+                  <textarea
+                    id="res-destination"
+                    rows={3}
+                    value={destination}
+                    onChange={(e) => setDestination(e.target.value)}
+                    placeholder={t.reservation.destinationPlaceholder}
+                    className="w-full resize-none rounded-xl border border-[#434343] bg-[#262623] px-4 py-3 text-sm text-white placeholder-[#7a7a75] focus:border-[#FFBD00] focus:outline-none"
+                  />
+                </div>
+              </>
+            )}
 
             {/* Live Selection Summary Banner */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#434343]/80 bg-[#262623] px-4 py-2.5 text-xs">
