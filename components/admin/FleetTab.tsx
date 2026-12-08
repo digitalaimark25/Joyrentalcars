@@ -56,6 +56,8 @@ interface CarFormState {
   featuresText: string;
   description: string;
   coverImage: string;
+  beforeImageUrl: string;
+  afterImageUrl: string;
   galleryImages: string[];
   bodyType: CarBodyType;
   colorHex: string;
@@ -80,6 +82,8 @@ const EMPTY_FORM: CarFormState = {
   featuresText: "Leather Interior, Ambient Lighting, VIP Chauffeur Ready",
   description: "",
   coverImage: "",
+  beforeImageUrl: "",
+  afterImageUrl: "",
   galleryImages: [],
   bodyType: "sedan",
   colorHex: "#0B0B0B",
@@ -156,6 +160,8 @@ export function FleetTab({ t }: FleetTabProps) {
       featuresText: (car.features || []).join(", "),
       description: car.description || "",
       coverImage: car.coverImage || "",
+      beforeImageUrl: car.beforeImageUrl || "",
+      afterImageUrl: car.afterImageUrl || "",
       galleryImages: car.galleryImages || [],
       bodyType: inferCarBodyType(car.bodyType, car.category, car.name),
       colorHex:
@@ -180,6 +186,33 @@ export function FleetTab({ t }: FleetTabProps) {
       setForm((prev) => ({ ...prev, coverImage: url }));
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : "Cover upload failed.");
+    } finally {
+      setUploadingField(null);
+      e.target.value = "";
+    }
+  };
+
+  const handleWrapImageUpload = async (
+    side: "before" | "after",
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingField(side);
+    setFeedback(null);
+    try {
+      const url = await uploadToVercelBlob(file, "cars");
+      setForm((prev) => ({
+        ...prev,
+        ...(side === "before"
+          ? { beforeImageUrl: url }
+          : { afterImageUrl: url }),
+        coverImage: prev.coverImage || url,
+      }));
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : "Wrap image upload failed."
+      );
     } finally {
       setUploadingField(null);
       e.target.value = "";
@@ -276,6 +309,8 @@ export function FleetTab({ t }: FleetTabProps) {
         features,
         description: form.description.trim(),
         coverImage: form.coverImage.trim(),
+        beforeImageUrl: form.beforeImageUrl.trim(),
+        afterImageUrl: form.afterImageUrl.trim(),
         galleryImages: savedGallery,
         bodyType: form.bodyType,
         colorHex: normalizedHex,
@@ -628,128 +663,269 @@ export function FleetTab({ t }: FleetTabProps) {
               </div>
             </div>
 
-            {/* REAL-TIME 3D SHOWROOM CONFIGURATION */}
-            <div className="space-y-4 rounded-2xl border border-[#FFBD00]/45 bg-[#1D1D1B] p-4 sm:p-5">
-              <div>
-                <h4 className="flex items-center gap-2 text-sm font-bold text-[#FFBD00]">
-                  <Box className="h-4 w-4" />
-                  <span>{t.fleet.showroom3dTitle}</span>
-                </h4>
-                <p className="mt-0.5 text-xs text-[#B5B5B0]">
-                  {t.fleet.showroom3dDesc}
-                </p>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                {/* 3D Model Body Type Dropdown */}
+            {/* BEFORE & AFTER WRAP PREVIEW (Shown for Advertising & Both) */}
+            {(form.catalogueCategory === "advertising" ||
+              form.catalogueCategory === "both") && (
+              <div className="space-y-4 rounded-2xl border border-[#D4AF37]/50 bg-[#1D1D1B] p-4 sm:p-5">
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#D4D4CF]">
-                    {t.fleet.bodyTypeLabel}
-                  </label>
-                  <select
-                    value={form.bodyType}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        bodyType: e.target.value as CarBodyType,
-                      })
-                    }
-                    className="w-full rounded-xl border border-[#434343] bg-[#262623] px-3.5 py-2.5 text-sm font-semibold text-white focus:border-[#FFBD00] focus:outline-none"
-                  >
-                    <option value="sedan">{t.fleet.bodyTypes.sedan}</option>
-                    <option value="suv">{t.fleet.bodyTypes.suv}</option>
-                    <option value="van">{t.fleet.bodyTypes.van}</option>
-                    <option value="coupe">{t.fleet.bodyTypes.coupe}</option>
-                  </select>
+                  <h4 className="flex items-center gap-2 text-sm font-bold text-[#FFBD00]">
+                    <Sparkles className="h-4 w-4" />
+                    <span>{t.fleet.wrapSectionTitle}</span>
+                  </h4>
+                  <p className="mt-0.5 text-xs text-[#B5B5B0]">
+                    {t.fleet.wrapSectionDesc}
+                  </p>
                 </div>
 
-                {/* 3D Car Paint Color Selector (Presets + Custom Hex) */}
-                <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#D4D4CF]">
-                    <Palette className="h-3.5 w-3.5 text-[#FFBD00]" />
-                    <span>{t.fleet.paintColorLabel}</span>
-                  </label>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    {CAR_PAINT_PRESETS.map((preset) => {
-                      const active =
-                        form.colorHex.toUpperCase() === preset.hex.toUpperCase();
-                      const label =
-                        t.dir === "rtl" ? preset.nameAr : preset.name;
-                      return (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {/* 1. Stock Vehicle Photo (beforeImageUrl) */}
+                  <div className="space-y-2 rounded-xl border border-[#434343] bg-[#262623] p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-semibold text-white">
+                        {t.fleet.beforeImageLabel}
+                      </label>
+                      {form.beforeImageUrl && (
                         <button
-                          key={preset.hex}
                           type="button"
                           onClick={() =>
-                            setForm({ ...form, colorHex: preset.hex })
+                            setForm({ ...form, beforeImageUrl: "" })
                           }
-                          title={label}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition-all cursor-pointer ${
-                            active
-                              ? "border-[#FFBD00] bg-[#FFBD00]/15 text-white"
-                              : "border-[#434343] bg-[#262623] text-[#D4D4CF] hover:border-[#FFBD00]/60"
-                          }`}
+                          className="text-[11px] font-semibold text-red-400 hover:underline cursor-pointer"
                         >
-                          <span
-                            className="flex h-4 w-4 items-center justify-center rounded-full ring-1 ring-white/30"
-                            style={{ backgroundColor: preset.hex }}
-                          >
-                            {active && (
-                              <Check
-                                className={`h-2.5 w-2.5 ${
-                                  preset.hex === "#F2F3F5"
-                                    ? "text-black"
-                                    : "text-[#FFBD00]"
-                                }`}
-                              />
-                            )}
-                          </span>
-                          <span>{label}</span>
+                          {t.fleet.clearImage}
                         </button>
-                      );
-                    })}
+                      )}
+                    </div>
+                    <p className="text-[11px] leading-snug text-[#B5B5B0]">
+                      {t.fleet.beforeImageHint}
+                    </p>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={form.beforeImageUrl}
+                      onChange={(e) =>
+                        setForm({ ...form, beforeImageUrl: e.target.value })
+                      }
+                      placeholder="https://..."
+                      className="w-full rounded-lg border border-[#434343] bg-[#1D1D1B] px-3 py-2 text-xs text-white focus:border-[#FFBD00] focus:outline-none"
+                    />
+                    <label className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[#434343] bg-[#1D1D1B] px-3 py-2.5 text-xs font-semibold text-white hover:border-[#FFBD00] cursor-pointer">
+                      {uploadingField === "before" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FFBD00]" />
+                      ) : (
+                        <Upload className="h-3.5 w-3.5 text-[#FFBD00]" />
+                      )}
+                      <span>{t.fleet.uploadBeforeImage}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={Boolean(uploadingField)}
+                        onChange={(e) => handleWrapImageUpload("before", e)}
+                        className="hidden"
+                      />
+                    </label>
+                    {form.beforeImageUrl && (
+                      <div className="aspect-[16/10] overflow-hidden rounded-lg border border-[#434343] bg-[#141413]">
+                        <img
+                          src={form.beforeImageUrl}
+                          alt="Stock preview"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    )}
+                  </div>
 
-                    {/* Custom Hex Input + Color Picker */}
-                    <div className="inline-flex items-center gap-1.5 rounded-full border border-[#434343] bg-[#262623] px-2.5 py-1">
+                  {/* 2. Branded / Wrapped Vehicle Photo (afterImageUrl) */}
+                  <div className="space-y-2 rounded-xl border border-[#D4AF37]/40 bg-[#262623] p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-semibold text-[#FFBD00]">
+                        {t.fleet.afterImageLabel}
+                      </label>
+                      {form.afterImageUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setForm({ ...form, afterImageUrl: "" })
+                          }
+                          className="text-[11px] font-semibold text-red-400 hover:underline cursor-pointer"
+                        >
+                          {t.fleet.clearImage}
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[11px] leading-snug text-[#B5B5B0]">
+                      {t.fleet.afterImageHint}
+                    </p>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={form.afterImageUrl}
+                      onChange={(e) =>
+                        setForm({ ...form, afterImageUrl: e.target.value })
+                      }
+                      placeholder="https://..."
+                      className="w-full rounded-lg border border-[#434343] bg-[#1D1D1B] px-3 py-2 text-xs text-white focus:border-[#FFBD00] focus:outline-none"
+                    />
+                    <label className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[#D4AF37]/50 bg-[#1D1D1B] px-3 py-2.5 text-xs font-semibold text-white hover:border-[#FFBD00] cursor-pointer">
+                      {uploadingField === "after" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FFBD00]" />
+                      ) : (
+                        <Upload className="h-3.5 w-3.5 text-[#FFBD00]" />
+                      )}
+                      <span>{t.fleet.uploadAfterImage}</span>
                       <input
-                        type="color"
-                        aria-label={t.fleet.customHexLabel}
-                        value={
-                          /^#[0-9A-Fa-f]{6}$/.test(form.colorHex)
-                            ? form.colorHex
-                            : "#0B0B0B"
-                        }
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            colorHex: e.target.value.toUpperCase(),
-                          })
-                        }
-                        className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0"
+                        type="file"
+                        accept="image/*"
+                        disabled={Boolean(uploadingField)}
+                        onChange={(e) => handleWrapImageUpload("after", e)}
+                        className="hidden"
                       />
-                      <input
-                        type="text"
-                        dir="ltr"
-                        maxLength={7}
-                        value={form.colorHex}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            colorHex: e.target.value.toUpperCase(),
-                          })
-                        }
-                        placeholder="#0B0B0B"
-                        className="w-16 bg-transparent text-[11px] font-mono font-semibold text-white focus:outline-none"
-                      />
+                    </label>
+                    {form.afterImageUrl && (
+                      <div className="aspect-[16/10] overflow-hidden rounded-lg border border-[#D4AF37]/40 bg-[#141413]">
+                        <img
+                          src={form.afterImageUrl}
+                          alt="Branded wrap preview"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* REAL-TIME 3D SHOWROOM CONFIGURATION (Hidden when strictly Advertising) */}
+            {form.catalogueCategory !== "advertising" && (
+              <div className="space-y-4 rounded-2xl border border-[#FFBD00]/45 bg-[#1D1D1B] p-4 sm:p-5">
+                <div>
+                  <h4 className="flex items-center gap-2 text-sm font-bold text-[#FFBD00]">
+                    <Box className="h-4 w-4" />
+                    <span>{t.fleet.showroom3dTitle}</span>
+                  </h4>
+                  <p className="mt-0.5 text-xs text-[#B5B5B0]">
+                    {t.fleet.showroom3dDesc}
+                  </p>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {/* 3D Model Body Type Dropdown */}
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#D4D4CF]">
+                      {t.fleet.bodyTypeLabel}
+                    </label>
+                    <select
+                      value={form.bodyType}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          bodyType: e.target.value as CarBodyType,
+                        })
+                      }
+                      className="w-full rounded-xl border border-[#434343] bg-[#262623] px-3.5 py-2.5 text-sm font-semibold text-white focus:border-[#FFBD00] focus:outline-none"
+                    >
+                      <option value="sedan">{t.fleet.bodyTypes.sedan}</option>
+                      <option value="suv">{t.fleet.bodyTypes.suv}</option>
+                      <option value="van">{t.fleet.bodyTypes.van}</option>
+                      <option value="coupe">{t.fleet.bodyTypes.coupe}</option>
+                    </select>
+                  </div>
+
+                  {/* 3D Car Paint Color Selector (Presets + Custom Hex) */}
+                  <div>
+                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#D4D4CF]">
+                      <Palette className="h-3.5 w-3.5 text-[#FFBD00]" />
+                      <span>{t.fleet.paintColorLabel}</span>
+                    </label>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {CAR_PAINT_PRESETS.map((preset) => {
+                        const active =
+                          form.colorHex.toUpperCase() ===
+                          preset.hex.toUpperCase();
+                        const label =
+                          t.dir === "rtl" ? preset.nameAr : preset.name;
+                        return (
+                          <button
+                            key={preset.hex}
+                            type="button"
+                            onClick={() =>
+                              setForm({ ...form, colorHex: preset.hex })
+                            }
+                            title={label}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition-all cursor-pointer ${
+                              active
+                                ? "border-[#FFBD00] bg-[#FFBD00]/15 text-white"
+                                : "border-[#434343] bg-[#262623] text-[#D4D4CF] hover:border-[#FFBD00]/60"
+                            }`}
+                          >
+                            <span
+                              className="flex h-4 w-4 items-center justify-center rounded-full ring-1 ring-white/30"
+                              style={{ backgroundColor: preset.hex }}
+                            >
+                              {active && (
+                                <Check
+                                  className={`h-2.5 w-2.5 ${
+                                    preset.hex === "#F2F3F5"
+                                      ? "text-black"
+                                      : "text-[#FFBD00]"
+                                  }`}
+                                />
+                              )}
+                            </span>
+                            <span>{label}</span>
+                          </button>
+                        );
+                      })}
+
+                      {/* Custom Hex Input + Color Picker */}
+                      <div className="inline-flex items-center gap-1.5 rounded-full border border-[#434343] bg-[#262623] px-2.5 py-1">
+                        <input
+                          type="color"
+                          aria-label={t.fleet.customHexLabel}
+                          value={
+                            /^#[0-9A-Fa-f]{6}$/.test(form.colorHex)
+                              ? form.colorHex
+                              : "#0B0B0B"
+                          }
+                          onChange={(e) =>
+                            setForm({
+                              ...form,
+                              colorHex: e.target.value.toUpperCase(),
+                            })
+                          }
+                          className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0"
+                        />
+                        <input
+                          type="text"
+                          dir="ltr"
+                          maxLength={7}
+                          value={form.colorHex}
+                          onChange={(e) =>
+                            setForm({
+                              ...form,
+                              colorHex: e.target.value.toUpperCase(),
+                            })
+                          }
+                          placeholder="#0B0B0B"
+                          className="w-16 bg-transparent text-[11px] font-mono font-semibold text-white focus:outline-none"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Cover Photo Upload & Optional Custom .GLB File Upload */}
             <div className="grid gap-4 rounded-xl border border-[#434343] bg-[#1D1D1B] p-4 sm:grid-cols-2">
-              <div>
+              <div
+                className={
+                  form.catalogueCategory === "advertising"
+                    ? "sm:col-span-2"
+                    : ""
+                }
+              >
                 <label className="mb-1.5 block text-xs font-semibold text-[#FFBD00]">
                   {t.fleet.coverLabel}
                 </label>
@@ -780,50 +956,52 @@ export function FleetTab({ t }: FleetTabProps) {
                 </label>
               </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#FFBD00]">
-                  {t.fleet.modelLabel}
-                </label>
-                <input
-                  type="text"
-                  dir="ltr"
-                  value={form.modelUrl}
-                  onChange={(e) =>
-                    setForm({ ...form, modelUrl: e.target.value })
-                  }
-                  placeholder="https://...model.glb"
-                  className="mb-2 w-full rounded-lg border border-[#434343] bg-[#262623] px-3 py-2 text-xs text-white focus:border-[#FFBD00] focus:outline-none"
-                />
-                <div className="flex items-center gap-2">
-                  <label className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-dashed border-[#434343] bg-[#262623] px-3 py-2.5 text-xs font-semibold text-white hover:border-[#FFBD00] cursor-pointer">
-                    {uploadingField === "model" ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FFBD00]" />
-                    ) : (
-                      <Box className="h-3.5 w-3.5 text-[#FFBD00]" />
-                    )}
-                    <span>{t.fleet.uploadModel}</span>
-                    <input
-                      type="file"
-                      accept=".glb"
-                      disabled={Boolean(uploadingField)}
-                      onChange={handleModelUpload}
-                      className="hidden"
-                    />
+              {form.catalogueCategory !== "advertising" && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#FFBD00]">
+                    {t.fleet.modelLabel}
                   </label>
-                  {form.modelUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setForm({ ...form, modelUrl: "" })}
-                      className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-xs font-semibold text-red-300 hover:bg-red-500/20 cursor-pointer"
-                    >
-                      {t.fleet.clearModel}
-                    </button>
-                  )}
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={form.modelUrl}
+                    onChange={(e) =>
+                      setForm({ ...form, modelUrl: e.target.value })
+                    }
+                    placeholder="https://...model.glb"
+                    className="mb-2 w-full rounded-lg border border-[#434343] bg-[#262623] px-3 py-2 text-xs text-white focus:border-[#FFBD00] focus:outline-none"
+                  />
+                  <div className="flex items-center gap-2">
+                    <label className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-dashed border-[#434343] bg-[#262623] px-3 py-2.5 text-xs font-semibold text-white hover:border-[#FFBD00] cursor-pointer">
+                      {uploadingField === "model" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FFBD00]" />
+                      ) : (
+                        <Box className="h-3.5 w-3.5 text-[#FFBD00]" />
+                      )}
+                      <span>{t.fleet.uploadModel}</span>
+                      <input
+                        type="file"
+                        accept=".glb"
+                        disabled={Boolean(uploadingField)}
+                        onChange={handleModelUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    {form.modelUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, modelUrl: "" })}
+                        className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-xs font-semibold text-red-300 hover:bg-red-500/20 cursor-pointer"
+                      >
+                        {t.fleet.clearModel}
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-[#8a8a85]">
+                    {t.fleet.modelHint}
+                  </p>
                 </div>
-                <p className="mt-1.5 text-[11px] text-[#8a8a85]">
-                  {t.fleet.modelHint}
-                </p>
-              </div>
+              )}
 
               {/* Multi-File Real Car Gallery Photos Uploader (Exterior & Interior) */}
               <div className="sm:col-span-2 border-t border-[#434343]/70 pt-4">
@@ -933,6 +1111,9 @@ export function FleetTab({ t }: FleetTabProps) {
               car.name
             );
             const hasGlb = Boolean(car.modelUrl || car.model3dUrl);
+            const hasWrap = Boolean(
+              car.beforeImageUrl?.trim() && car.afterImageUrl?.trim()
+            );
             return (
               <div
                 key={car.id}
@@ -951,15 +1132,22 @@ export function FleetTab({ t }: FleetTabProps) {
                   <span className="absolute start-3 top-3 rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-bold text-[#FFBD00] uppercase">
                     {car.category}
                   </span>
-                  <span className="absolute end-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/80 px-2.5 py-0.5 text-[10px] font-bold text-white ring-1 ring-[#434343]">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full ring-1 ring-white/40"
-                      style={{ backgroundColor: car.colorHex || "#0B0B0B" }}
-                    />
-                    <span>
-                      {hasGlb ? "3D GLB" : `3D ${resolvedBody.toUpperCase()}`}
+                  {hasWrap ? (
+                    <span className="absolute end-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/80 px-2.5 py-0.5 text-[10px] font-bold text-[#FFBD00] ring-1 ring-[#D4AF37]/50">
+                      <Sparkles className="h-2.5 w-2.5" />
+                      <span>BEFORE / AFTER</span>
                     </span>
-                  </span>
+                  ) : (
+                    <span className="absolute end-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/80 px-2.5 py-0.5 text-[10px] font-bold text-white ring-1 ring-[#434343]">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full ring-1 ring-white/40"
+                        style={{ backgroundColor: car.colorHex || "#0B0B0B" }}
+                      />
+                      <span>
+                        {hasGlb ? "3D GLB" : `3D ${resolvedBody.toUpperCase()}`}
+                      </span>
+                    </span>
+                  )}
                 </div>
 
                 <div className="p-4">

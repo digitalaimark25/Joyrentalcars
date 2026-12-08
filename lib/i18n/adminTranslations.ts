@@ -109,6 +109,15 @@ export interface AdminTranslations {
     galleryPhotosHint: string;
     uploadGalleryPhotos: string;
     clearGalleryPhotos: string;
+    wrapSectionTitle: string;
+    wrapSectionDesc: string;
+    beforeImageLabel: string;
+    beforeImageHint: string;
+    uploadBeforeImage: string;
+    afterImageLabel: string;
+    afterImageHint: string;
+    uploadAfterImage: string;
+    clearImage: string;
     modelLabel: string;
     modelHint: string;
     uploadModel: string;
@@ -277,6 +286,18 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       galleryPhotosHint: "Shown directly below the 3D showroom with tap-to-expand lightbox (up to 24 photos)",
       uploadGalleryPhotos: "Upload Gallery Photos",
       clearGalleryPhotos: "Clear all",
+      wrapSectionTitle: "Before & After Wrap Preview",
+      wrapSectionDesc:
+        "Upload a matching pair of stock and branded-wrap photos to enable the interactive drag-to-compare slider in the Vehicle Detail View.",
+      beforeImageLabel: "Stock Vehicle Photo (Before Wrap)",
+      beforeImageHint:
+        "Use the exact same angle as the wrapped photo for a seamless split.",
+      uploadBeforeImage: "Upload Stock Photo",
+      afterImageLabel: "Branded / Wrapped Vehicle Photo (After Wrap)",
+      afterImageHint:
+        "Upload the car with the campaign or sponsor wrap (e.g. Red Bull).",
+      uploadAfterImage: "Upload Wrapped Photo",
+      clearImage: "Clear",
       modelLabel: "Custom .GLB 3D File (Optional)",
       modelHint: "Leave blank to use the built-in stylized 3D showroom model",
       uploadModel: "Upload .GLB File",
@@ -448,6 +469,18 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       galleryPhotosHint: "تظهر مباشرة أسفل العرض ثلاثي الأبعاد مع إمكانية التكبير بملء الشاشة (حتى 24 صورة)",
       uploadGalleryPhotos: "رفع صور المعرض",
       clearGalleryPhotos: "مسح الكل",
+      wrapSectionTitle: "معاينة قبل وبعد التغليف الدعائي",
+      wrapSectionDesc:
+        "ارفع صورتين متطابقتين للسيارة (قبل التغليف وبعد التغليف الدعائي) لتفعيل شريط المقارنة التفاعلي بدلاً من العرض ثلاثي الأبعاد.",
+      beforeImageLabel: "صورة السيارة قبل التغليف (ستوك)",
+      beforeImageHint:
+        "استخدم نفس زاوية التصوير تماماً مثل الصورة المغلفة للحصول على مقارنة سلسة.",
+      uploadBeforeImage: "رفع صورة قبل التغليف",
+      afterImageLabel: "صورة السيارة بعد التغليف الدعائي",
+      afterImageHint:
+        "ارفع صورة السيارة بالتغليف الدعائي أو شعار الحملة (مثل ريد بُل).",
+      uploadAfterImage: "رفع صورة بعد التغليف",
+      clearImage: "مسح",
       modelLabel: "ملف ثلاثي الأبعاد مخصص .GLB (اختياري)",
       modelHint: "اتركه فارغاً لاستخدام النموذج ثلاثي الأبعاد المدمج",
       uploadModel: "رفع ملف .GLB",

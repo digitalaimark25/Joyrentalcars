@@ -61,6 +61,8 @@ export interface Car {
   features: string[];
   description: string;
   coverImage: string;
+  beforeImageUrl?: string;
+  afterImageUrl?: string;
   galleryImages: string[];
   bodyType?: CarBodyType;
   colorHex?: string;

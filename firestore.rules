@@ -51,6 +51,8 @@ rules_version = '2';
 //   - features: list (required, size <= 20)
 //   - description: string (required, 0..1000)
 //   - coverImage: string (required, 0..2000)
+//   - beforeImageUrl: string (optional, 0..2000)
+//   - afterImageUrl: string (optional, 0..2000)
 //   - galleryImages: list (required, size <= 24)
 //   - model3dUrl: string (required, 0..2000)
 //   - modelUrl: string (optional, 0..2000)
@@ -192,7 +194,7 @@ service cloud.firestore {
       return hasOnlyAllowedFields(data, [
                'name', 'brand', 'category', 'catalogueCategory', 'year', 'passengers', 'luggage',
                'transmission', 'fuelType', 'hasAC', 'hasWifi', 'hasChauffeur',
-               'features', 'description', 'coverImage', 'galleryImages',
+               'features', 'description', 'coverImage', 'beforeImageUrl', 'afterImageUrl', 'galleryImages',
                'model3dUrl', 'modelUrl', 'bodyType', 'colorHex', 'spinFrames',
                'visible', 'sortOrder', 'createdAt', 'updatedAt'
              ]) &&
@@ -217,6 +219,8 @@ service cloud.firestore {
              isValidList(data.features, 20) &&
              isValidString(data.description, 0, 1000) &&
              isValidString(data.coverImage, 0, 2000) &&
+             isOptionalString(data, 'beforeImageUrl', 0, 2000) &&
+             isOptionalString(data, 'afterImageUrl', 0, 2000) &&
              isValidList(data.galleryImages, 24) &&
              isValidString(data.model3dUrl, 0, 2000) &&
              isOptionalString(data, 'modelUrl', 0, 2000) &&

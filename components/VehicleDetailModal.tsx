@@ -22,6 +22,7 @@ import { inferCarBodyType, type Car } from "@/lib/types";
 import { useI18n } from "@/lib/i18n/context";
 import { localizeCarContent } from "@/lib/i18n/contentTranslations";
 import { Car3DShowroom } from "./Car3DShowroom";
+import { BeforeAfterWrapSlider } from "./BeforeAfterWrapSlider";
 
 interface VehicleDetailModalProps {
   car: Car;
@@ -260,13 +261,33 @@ export function VehicleDetailModal({
 
         {/* Scrollable Body */}
         <div className="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
-          {/* Real-Time 3D WebGL Showroom */}
-          <Car3DShowroom
-            carName={car.name}
-            bodyType={inferCarBodyType(car.bodyType, car.category, car.name)}
-            colorHex={car.colorHex || "#0B0B0B"}
-            modelUrl={car.modelUrl || car.model3dUrl}
-          />
+          {/* Interactive Before / After Wrap Slider (Advertising / Wrap Vehicles) OR Real-Time 3D WebGL Showroom */}
+          {car.beforeImageUrl?.trim() && car.afterImageUrl?.trim() ? (
+            <BeforeAfterWrapSlider
+              beforeImageUrl={car.beforeImageUrl.trim()}
+              afterImageUrl={car.afterImageUrl.trim()}
+              carName={car.name}
+            />
+          ) : car.catalogueCategory === "advertising" ? (
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[#D4AF37]/40 bg-[#141413] shadow-2xl sm:aspect-[16/9]">
+              <img
+                src={
+                  car.afterImageUrl?.trim() ||
+                  car.beforeImageUrl?.trim() ||
+                  car.coverImage
+                }
+                alt={car.name}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          ) : (
+            <Car3DShowroom
+              carName={car.name}
+              bodyType={inferCarBodyType(car.bodyType, car.category, car.name)}
+              colorHex={car.colorHex || "#0B0B0B"}
+              modelUrl={car.modelUrl || car.model3dUrl}
+            />
+          )}
 
           {/* Real Car Photo Gallery (directly below the 3D Showroom) */}
           {realPhotos.length > 0 && (

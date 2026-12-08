@@ -249,11 +249,23 @@ export function CatalogueTab({
                     {localized.category}
                   </span>
 
-                  {/* 3D Showroom Badge */}
-                  <span className="absolute end-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-white/90 ring-1 ring-[#434343] backdrop-blur-sm">
-                    <Box className="h-3 w-3 text-[#FFBD00]" />
-                    <span>3D</span>
-                  </span>
+                  {/* 3D Showroom or Before/After Wrap Badge */}
+                  {car.beforeImageUrl?.trim() && car.afterImageUrl?.trim() ? (
+                    <span className="absolute end-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-black/80 px-2.5 py-1 text-[11px] font-semibold text-[#FFBD00] ring-1 ring-[#D4AF37]/50 backdrop-blur-sm">
+                      <Sparkles className="h-3 w-3 text-[#FFBD00]" />
+                      <span>{lang === "ar" ? "قبل / بعد" : "Before / After"}</span>
+                    </span>
+                  ) : car.catalogueCategory === "advertising" ? (
+                    <span className="absolute end-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-black/80 px-2.5 py-1 text-[11px] font-semibold text-[#FFBD00] ring-1 ring-[#D4AF37]/50 backdrop-blur-sm">
+                      <Megaphone className="h-3 w-3 text-[#FFBD00]" />
+                      <span>{lang === "ar" ? "تغليف دعائي" : "Wrap"}</span>
+                    </span>
+                  ) : (
+                    <span className="absolute end-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-white/90 ring-1 ring-[#434343] backdrop-blur-sm">
+                      <Box className="h-3 w-3 text-[#FFBD00]" />
+                      <span>3D</span>
+                    </span>
+                  )}
                 </div>
 
                 {/* Card Body */}
