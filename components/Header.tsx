@@ -2,12 +2,12 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Check } from "lucide-react";
+import { ChevronDown, Check, Compass } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { LANGUAGES } from "@/lib/i18n/translations";
 import { FlagIcon } from "./FlagIcons";
 
-export type MainTab = "overview" | "catalogue";
+export type MainTab = "overview" | "catalogue" | "explore";
 
 interface HeaderProps {
   activeTab: MainTab;
@@ -61,16 +61,16 @@ export function Header({ activeTab, onTabChange }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#434343]/70 bg-[#1D1D1B]/92 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3.5 sm:h-20 sm:gap-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-1.5 px-2.5 sm:h-20 sm:gap-3 sm:px-6 lg:px-8">
         {/* Brand Logo with Hidden 5-Tap Admin Portal Trigger */}
         <button
           id="joy-brand-logo-btn"
           type="button"
           onClick={handleLogoTap}
-          className="group flex shrink-0 items-center gap-2.5 rounded-lg py-1 focus:outline-none select-none cursor-pointer sm:gap-3"
+          className="group flex shrink-0 items-center gap-2 rounded-lg py-1 focus:outline-none select-none cursor-pointer sm:gap-3"
           aria-label="JOY Car Rental"
         >
-          <div className="relative h-9 w-16 transition-transform duration-200 group-active:scale-95 sm:h-12 sm:w-24">
+          <div className="relative h-8 w-12 transition-transform duration-200 group-active:scale-95 sm:h-12 sm:w-24">
             <img
               src="/images/logo.png"
               alt="JOY Car Rental Logo"
@@ -78,7 +78,7 @@ export function Header({ activeTab, onTabChange }: HeaderProps) {
               draggable={false}
             />
           </div>
-          <div className="hidden flex-col text-start md:flex">
+          <div className="hidden flex-col text-start lg:flex">
             <span className="text-sm font-bold tracking-[0.12em] text-white uppercase">
               JOY Car Rental
             </span>
@@ -88,16 +88,16 @@ export function Header({ activeTab, onTabChange }: HeaderProps) {
           </div>
         </button>
 
-        {/* Primary 2-Tab Navigation */}
+        {/* Primary 3-Tab Navigation (Overview • Catalogue • Explore Egypt) */}
         <nav
           aria-label="Primary Navigation"
-          className="flex shrink-0 items-center rounded-full border border-[#434343] bg-[#262623] p-0.5 sm:p-1"
+          className="no-scrollbar flex max-w-full items-center overflow-x-auto rounded-full border border-[#434343] bg-[#262623] p-0.5 sm:p-1"
         >
           <button
             id="nav-tab-overview"
             type="button"
             onClick={() => onTabChange("overview")}
-            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold tracking-wide transition-all duration-200 active:scale-95 sm:px-6 sm:py-2 sm:text-sm cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-semibold tracking-wide transition-all duration-200 active:scale-95 sm:px-5 sm:py-2 sm:text-sm cursor-pointer ${
               activeTab === "overview"
                 ? "bg-[#FFBD00] text-[#1D1D1B] shadow-sm"
                 : "text-white/80 hover:text-white"
@@ -109,13 +109,30 @@ export function Header({ activeTab, onTabChange }: HeaderProps) {
             id="nav-tab-catalogue"
             type="button"
             onClick={() => onTabChange("catalogue")}
-            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold tracking-wide transition-all duration-200 active:scale-95 sm:px-6 sm:py-2 sm:text-sm cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-semibold tracking-wide transition-all duration-200 active:scale-95 sm:px-5 sm:py-2 sm:text-sm cursor-pointer ${
               activeTab === "catalogue"
                 ? "bg-[#FFBD00] text-[#1D1D1B] shadow-sm"
                 : "text-white/80 hover:text-white"
             }`}
           >
             {t.nav.catalogue}
+          </button>
+          <button
+            id="nav-tab-explore"
+            type="button"
+            onClick={() => onTabChange("explore")}
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-semibold tracking-wide transition-all duration-200 active:scale-95 sm:gap-1.5 sm:px-5 sm:py-2 sm:text-sm cursor-pointer ${
+              activeTab === "explore"
+                ? "bg-[#FFBD00] text-[#1D1D1B] shadow-sm"
+                : "text-white/85 hover:text-[#FFBD00]"
+            }`}
+          >
+            <Compass
+              className={`h-3.5 w-3.5 shrink-0 ${
+                activeTab === "explore" ? "text-[#1D1D1B]" : "text-[#FFBD00]"
+              }`}
+            />
+            <span>{t.nav.explore}</span>
           </button>
         </nav>
 

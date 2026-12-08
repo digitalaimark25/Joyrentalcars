@@ -30,8 +30,11 @@ import { DateRangePicker } from "./DateRangePicker";
 
 interface ReservationModalProps {
   car: Car;
+  availableCars?: Car[];
   initialPurpose?: BookingPurpose;
   includeAdvertisingOption?: boolean;
+  initialDestination?: string;
+  tourContextNote?: string;
   onClose: () => void;
 }
 
@@ -54,13 +57,19 @@ const COUNTRY_CODES = [
 
 export function ReservationModal({
   car,
+  availableCars,
   initialPurpose = "tourism",
   includeAdvertisingOption = false,
+  initialDestination = "",
+  tourContextNote,
   onClose,
 }: ReservationModalProps) {
   const { t, lang } = useI18n();
 
-  const isAdvertisingOnlyVehicle = car.catalogueCategory === "advertising";
+  const [selectedCar, setSelectedCar] = useState<Car>(car);
+  const activeCar = selectedCar;
+
+  const isAdvertisingOnlyVehicle = activeCar.catalogueCategory === "advertising";
   const [bookingPurpose, setBookingPurpose] = useState<BookingPurpose>(
     isAdvertisingOnlyVehicle ? "advertising" : initialPurpose
   );
@@ -78,7 +87,7 @@ export function ReservationModal({
   const [pickupDate, setPickupDate] = useState("");
   const [returnDate, setReturnDate] = useState("");
   const [pickupLocation, setPickupLocation] = useState("");
-  const [destination, setDestination] = useState("");
+  const [destination, setDestination] = useState(initialDestination);
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -139,14 +148,23 @@ export function ReservationModal({
       ? "advertising"
       : bookingPurpose;
 
+    // Append tour context note cleanly for /joy-portal admin when booked via Explore Egypt
+    const finalDestination = isAdvertisingMode
+      ? ""
+      : tourContextNote
+      ? trimmedDest && !trimmedDest.includes(tourContextNote)
+        ? `${tourContextNote} — ${trimmedDest}`.slice(0, 600)
+        : (trimmedDest || tourContextNote).slice(0, 600)
+      : trimmedDest;
+
     setSubmitting(true);
     try {
       // 1. Save to Firestore (reservations collection) when configured
       if (isFirebaseConfigured && db) {
         const docPayload: Record<string, unknown> = {
-          carId: car.id,
-          carName: car.name,
-          carImage: car.coverImage,
+          carId: activeCar.id,
+          carName: activeCar.name,
+          carImage: activeCar.coverImage,
           fullName: trimmedName,
           countryCode,
           phone: trimmedPhone,
@@ -155,7 +173,7 @@ export function ReservationModal({
           pickupDate,
           returnDate,
           pickupLocation: isAdvertisingMode ? "" : trimmedPickup,
-          destination: isAdvertisingMode ? "" : trimmedDest,
+          destination: finalDestination,
           bookingPurpose: effectivePurpose,
           language: lang,
           status: "new",
@@ -178,7 +196,7 @@ export function ReservationModal({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          carName: car.name,
+          carName: activeCar.name,
           fullName: trimmedName,
           countryCode,
           phone: trimmedPhone,
@@ -187,7 +205,7 @@ export function ReservationModal({
           pickupDate,
           returnDate,
           pickupLocation: isAdvertisingMode ? "" : trimmedPickup,
-          destination: isAdvertisingMode ? "" : trimmedDest,
+          destination: finalDestination,
           bookingPurpose: effectivePurpose,
           ...(isAdvertisingMode
             ? {
@@ -266,8 +284,8 @@ export function ReservationModal({
             <div className="mx-auto mt-6 max-w-sm space-y-3 rounded-2xl border border-[#434343] bg-[#262623] p-4 text-start">
               <div className="flex items-center gap-3.5">
                 <img
-                  src={car.coverImage}
-                  alt={car.name}
+                  src={activeCar.coverImage}
+                  alt={activeCar.name}
                   className="h-14 w-20 shrink-0 rounded-xl object-cover"
                 />
                 <div className="min-w-0">
@@ -275,7 +293,7 @@ export function ReservationModal({
                     {t.reservation.successRefLabel}
                   </p>
                   <p className="truncate text-sm font-bold text-white">
-                    {car.name}
+                    {activeCar.name}
                   </p>
                   <p className="text-xs text-[#B5B5B0]" dir="ltr">
                     {pickupDate} → {returnDate}
@@ -308,29 +326,62 @@ export function ReservationModal({
         ) : (
           /* RESERVATION FORM */
           <form onSubmit={handleSubmit} className="space-y-5 p-4 sm:p-6">
-            {/* Pre-filled Selected Vehicle Summary Card */}
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#434343] bg-[#262623] p-3">
-              <div className="flex min-w-0 items-center gap-3.5">
-                <img
-                  src={car.coverImage}
-                  alt={car.name}
-                  className="h-14 w-22 shrink-0 rounded-xl object-cover sm:h-16 sm:w-24"
-                />
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold tracking-wider text-[#FFBD00] uppercase">
-                    {t.reservation.selectedVehicle}
-                  </p>
-                  <p className="truncate text-sm font-bold text-white sm:text-base">
-                    {car.name}
-                  </p>
-                  <p className="text-xs text-[#B5B5B0]">
-                    {localizeCategory(car.category, lang)} • {car.year}
-                  </p>
+            {/* Pre-filled Selected Vehicle Summary Card (+ Inline Switcher when booked from Explore Egypt) */}
+            <div className="space-y-3 rounded-2xl border border-[#434343] bg-[#262623] p-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <img
+                    src={activeCar.coverImage}
+                    alt={activeCar.name}
+                    className="h-14 w-22 shrink-0 rounded-xl object-cover sm:h-16 sm:w-24"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold tracking-wider text-[#FFBD00] uppercase">
+                      {t.reservation.selectedVehicle}
+                    </p>
+                    <p className="truncate text-sm font-bold text-white sm:text-base">
+                      {activeCar.name}
+                    </p>
+                    <p className="text-xs text-[#B5B5B0]">
+                      {localizeCategory(activeCar.category, lang)} • {activeCar.year}
+                    </p>
+                  </div>
                 </div>
+                <span className="hidden shrink-0 rounded-full border border-[#FFBD00]/40 bg-[#FFBD00]/10 px-3 py-1 text-[11px] font-bold text-[#FFBD00] sm:inline-block">
+                  {selectedPurposeTitle} • {selectedServiceTitle}
+                </span>
               </div>
-              <span className="hidden shrink-0 rounded-full border border-[#FFBD00]/40 bg-[#FFBD00]/10 px-3 py-1 text-[11px] font-bold text-[#FFBD00] sm:inline-block">
-                {selectedPurposeTitle} • {selectedServiceTitle}
-              </span>
+
+              {availableCars && availableCars.length > 1 && (
+                <div className="border-t border-[#434343]/70 pt-2.5">
+                  <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-0.5">
+                    {availableCars.map((candidate) => {
+                      const isPicked = candidate.id === activeCar.id;
+                      return (
+                        <button
+                          key={candidate.id}
+                          type="button"
+                          onClick={() => setSelectedCar(candidate)}
+                          className={`flex shrink-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-start transition-all cursor-pointer ${
+                            isPicked
+                              ? "border-[#FFBD00] bg-[#FFBD00]/15 text-white"
+                              : "border-[#434343] bg-[#1D1D1B] text-[#B5B5B0] hover:border-[#FFBD00]/60 hover:text-white"
+                          }`}
+                        >
+                          <img
+                            src={candidate.coverImage}
+                            alt={candidate.name}
+                            className="h-7 w-10 shrink-0 rounded-md object-cover"
+                          />
+                          <span className="max-w-[120px] truncate text-[11px] font-bold">
+                            {candidate.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {error && (

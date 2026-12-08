@@ -9,6 +9,7 @@ export interface TranslationDictionary {
   nav: {
     overview: string;
     catalogue: string;
+    explore: string;
     language: string;
   };
   hero: {
@@ -178,6 +179,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
     nav: {
       overview: "Overview",
       catalogue: "Catalogue",
+      explore: "Explore Egypt",
       language: "Language",
     },
     hero: {
@@ -363,6 +365,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
     nav: {
       overview: "نظرة عامة",
       catalogue: "المعرض",
+      explore: "استكشف مصر",
       language: "اللغة",
     },
     hero: {
@@ -548,6 +551,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
     nav: {
       overview: "Aperçu",
       catalogue: "Catalogue",
+      explore: "Explorer l'Égypte",
       language: "Langue",
     },
     hero: {
@@ -733,6 +737,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
     nav: {
       overview: "Übersicht",
       catalogue: "Flotte",
+      explore: "Ägypten Entdecken",
       language: "Sprache",
     },
     hero: {
@@ -918,6 +923,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
     nav: {
       overview: "Panoramica",
       catalogue: "Catalogo",
+      explore: "Esplora l'Egitto",
       language: "Lingua",
     },
     hero: {
@@ -1103,6 +1109,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
     nav: {
       overview: "Обзор",
       catalogue: "Автопарк",
+      explore: "Исследовать Египет",
       language: "Язык",
     },
     hero: {

@@ -97,6 +97,68 @@ html[dir="rtl"] body {
   animation: fadeUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Explore Egypt: Illuminated Nile River flowing water-light animation */
+@keyframes nileFlow {
+  0% {
+    stroke-dashoffset: 240;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-nile-flow {
+  animation: nileFlow 8s linear infinite;
+}
+
+/* Explore Egypt: Geolocation radar pulse & golden pin beacon */
+@keyframes radarPing {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.85;
+  }
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.animate-radar-ping {
+  animation: radarPing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Shimmering luxury gold sweep */
+@keyframes goldShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-gold-shimmer {
+  background-size: 200% 100%;
+  animation: goldShimmer 4.5s linear infinite;
+}
+
+/* Drawer slide-in animations */
+@keyframes slideInStart {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-drawer-in {
+  animation: slideInStart 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 /* Ensure model-viewer fills its container cleanly */
 model-viewer {
   width: 100%;
