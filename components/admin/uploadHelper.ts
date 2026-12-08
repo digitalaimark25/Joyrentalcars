@@ -1,3 +1,5 @@
+import { upload } from "@vercel/blob/client";
+
 async function optimizeImageIfNeeded(file: File): Promise<File> {
   // Only optimize raster images (skip .glb models and already-small WebP frames)
   if (!file.type.startsWith("image/")) return file;
@@ -29,7 +31,10 @@ async function optimizeImageIfNeeded(file: File): Promise<File> {
 
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(
-        (b) => (b && b.size > 0 ? resolve(b) : canvas.toBlob(resolve, "image/jpeg", 0.85)),
+        (b) =>
+          b && b.size > 0
+            ? resolve(b)
+            : canvas.toBlob(resolve, "image/jpeg", 0.85),
         "image/webp",
         0.85
       )
@@ -52,6 +57,27 @@ export async function uploadToVercelBlob(
 ): Promise<string> {
   const readyFile =
     folder === "models" ? file : await optimizeImageIfNeeded(file);
+
+  // Use direct browser-to-Vercel-Blob client upload for .glb models or any file > 3.5MB
+  // (bypasses Vercel's 4.5MB serverless request body limit, supports up to 150MB with multipart)
+  if (folder === "models" || readyFile.size > 3.5 * 1024 * 1024) {
+    const safeName = readyFile.name
+      .replace(/[^a-zA-Z0-9._-]/g, "-")
+      .replace(/-+/g, "-");
+    const pathname = `joy-car-rental/${folder}/${Date.now()}-${safeName}`;
+
+    const blob = await upload(pathname, readyFile, {
+      access: "public",
+      handleUploadUrl: "/api/blob-client-upload",
+      contentType:
+        folder === "models"
+          ? "model/gltf-binary"
+          : readyFile.type || "application/octet-stream",
+      multipart: readyFile.size > 5 * 1024 * 1024,
+    });
+
+    return blob.url;
+  }
 
   const formData = new FormData();
   formData.append("file", readyFile);
