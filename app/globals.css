@@ -45,7 +45,7 @@ html[dir="rtl"] body {
 }
 
 /* Prevent iOS Safari auto-zoom on focused form controls (<16px) */
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   input,
   select,
   textarea {
@@ -162,6 +162,7 @@ html[dir="rtl"] body {
 /* Luxury Dark-Gold Leaflet Map Theme (OpenStreetMap Dark Filter) */
 .joy-leaflet-map.leaflet-container {
   background: #0b0b0a;
+  touch-action: none;
   font-family: var(--font-jakarta), var(--font-cairo), system-ui, sans-serif;
 }
 

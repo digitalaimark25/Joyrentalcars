@@ -82,7 +82,7 @@ export function FloatingWhatsApp({ hidden = false }: FloatingWhatsAppProps) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`${copy.label} — WhatsApp`}
-      className="group fixed left-4 bottom-[calc(24px+env(safe-area-inset-bottom))] z-50 inline-flex items-center gap-2.5 rounded-2xl border border-[#D4AF37]/40 bg-[#141413]/90 py-2.5 ps-3 pe-3.5 text-white shadow-2xl shadow-black/70 backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-[#D4AF37]/85 hover:bg-[#191917] hover:shadow-[0_10px_30px_rgba(212,175,55,0.18)] active:scale-95"
+      className="group fixed left-3 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 inline-flex items-center gap-2 rounded-2xl border border-[#D4AF37]/40 bg-[#141413]/92 p-2 text-white shadow-2xl shadow-black/70 backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-[#D4AF37]/85 hover:bg-[#191917] hover:shadow-[0_10px_30px_rgba(212,175,55,0.18)] active:scale-95 sm:left-4 sm:gap-2.5 sm:py-2.5 sm:ps-3 sm:pe-3.5 md:bottom-[calc(24px+env(safe-area-inset-bottom))] md:z-50"
     >
       {/* WhatsApp Icon + Subtle Pulsing Online Indicator Dot */}
       <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#25D366]/15 ring-1 ring-[#25D366]/35">
@@ -99,13 +99,13 @@ export function FloatingWhatsApp({ hidden = false }: FloatingWhatsAppProps) {
         </span>
       </span>
 
-      {/* Localized Label */}
-      <span className="text-xs font-bold tracking-wide text-white sm:text-sm">
+      {/* Localized Label (compact mini-pill on small phones, full on sm+) */}
+      <span className="hidden text-xs font-bold tracking-wide text-white sm:inline sm:text-sm">
         {copy.label}
       </span>
 
       {/* Subtle Expanding Arrow Micro-Interaction */}
-      <ArrowUpRight className="h-3.5 w-3.5 text-[#D4AF37] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FFBD00]" />
+      <ArrowUpRight className="hidden h-3.5 w-3.5 text-[#D4AF37] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FFBD00] sm:inline-block" />
     </a>
   );
 }

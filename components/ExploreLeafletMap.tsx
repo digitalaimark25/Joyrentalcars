@@ -96,6 +96,9 @@ export default function ExploreLeafletMap({
       zoom: DEFAULT_ZOOM,
       minZoom: 6,
       maxZoom: 17,
+      dragging: true,
+      touchZoom: true,
+      bounceAtZoomLimits: false,
       zoomControl: false,
       attributionControl: false,
       preferCanvas: true,
@@ -112,6 +115,21 @@ export default function ExploreLeafletMap({
     mapRef.current = map;
     routeLayerRef.current = routeGroup;
     markersLayerRef.current = markersGroup;
+
+    // Ensure tiles fill the entire dynamic viewport on mount, resize, and mobile rotation
+    const refreshSize = () => {
+      map.invalidateSize({ animate: false });
+    };
+    const rafId = window.requestAnimationFrame(refreshSize);
+    const timerId = window.setTimeout(refreshSize, 260);
+    window.addEventListener("resize", refreshSize);
+    window.addEventListener("orientationchange", refreshSize);
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(refreshSize);
+      resizeObserver.observe(container);
+    }
 
     // Subtle compass angle response on map drag/pan
     map.on("move", () => {
@@ -133,6 +151,11 @@ export default function ExploreLeafletMap({
     onReadyRef.current?.(controller);
 
     return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+      window.removeEventListener("resize", refreshSize);
+      window.removeEventListener("orientationchange", refreshSize);
+      resizeObserver?.disconnect();
       onReadyRef.current?.(null);
       map.remove();
       mapRef.current = null;

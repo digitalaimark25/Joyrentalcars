@@ -222,9 +222,9 @@ export function ExploreEgyptTab({
   };
 
   return (
-    <section className="relative isolate z-0 h-[calc(100dvh-4rem)] min-h-[620px] w-full overflow-hidden bg-[#0B0B0A] sm:h-[calc(100dvh-5rem)] animate-fade-up">
+    <section className="relative isolate z-0 h-[calc(100dvh-4rem-4rem-env(safe-area-inset-bottom))] min-h-[480px] w-full overflow-hidden bg-[#0B0B0A] sm:h-[calc(100dvh-5rem-4rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-5rem)] animate-fade-up">
       {/* FULL-VIEWPORT REAL INTERACTIVE LEAFLET MAP OF EGYPT & GREATER CAIRO */}
-      <div className="relative h-full w-full overflow-hidden">
+      <div className="relative h-full w-full overflow-hidden touch-none">
         <ExploreLeafletMap
           landmarks={visibleLandmarks}
           activeFilter={activeFilter}
@@ -247,15 +247,15 @@ export function ExploreEgyptTab({
           }}
         />
 
-        {/* FLOATING TOP HUD: Luxury Title + Filter Pills + Show Near Me */}
+        {/* FLOATING TOP HUD: Compact on Mobile (70%+ map open), Full Luxury Card on Desktop */}
         <div
           dir={dir}
-          className="pointer-events-none absolute inset-x-0 top-0 z-[750] flex flex-col gap-3 p-3 sm:p-5"
+          className="pointer-events-none absolute inset-x-0 top-0 z-[750] flex flex-col gap-2 p-2.5 sm:gap-3 sm:p-5"
         >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            {/* Compact Luxury Map Header Pill */}
-            <div className="pointer-events-auto max-w-md rounded-2xl border border-[#D4AF37]/35 bg-[#141413]/88 px-4 py-2.5 shadow-2xl shadow-black/70 backdrop-blur-md">
-              <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2 md:items-start">
+            {/* Compact Mobile Pill / Full Desktop Header Card */}
+            <div className="pointer-events-auto min-w-0 rounded-2xl border border-[#D4AF37]/35 bg-[#141413]/88 px-3 py-2 shadow-2xl shadow-black/70 backdrop-blur-md md:max-w-md md:px-4 md:py-2.5">
+              <div className="hidden items-center gap-2 md:flex">
                 <Compass className="h-4 w-4 text-[#FFBD00]" />
                 <span className="text-[10px] font-bold tracking-[0.22em] text-[#FFBD00] uppercase">
                   {ui.badge}
@@ -264,21 +264,27 @@ export function ExploreEgyptTab({
                   {ui.landmarksCount(visibleLandmarks.length)}
                 </span>
               </div>
-              <h1 className="mt-0.5 text-base font-extrabold text-white sm:text-xl">
-                {ui.title}
-              </h1>
-              <p className="mt-0.5 hidden text-xs leading-relaxed text-[#B5B5B0] sm:block">
+              <div className="flex items-center gap-2 md:mt-0.5">
+                <Compass className="h-4 w-4 shrink-0 text-[#FFBD00] md:hidden" />
+                <h1 className="truncate text-sm font-extrabold text-white md:text-xl">
+                  {ui.title}
+                </h1>
+                <span className="shrink-0 rounded-full bg-[#FFBD00]/15 px-2 py-0.5 text-[10px] font-bold text-[#FFBD00] md:hidden">
+                  {visibleLandmarks.length}
+                </span>
+              </div>
+              <p className="mt-0.5 hidden text-xs leading-relaxed text-[#B5B5B0] md:block">
                 {ui.subtitle}
               </p>
             </div>
 
-            {/* Floating "Show Near Me / تحديد موقعي" Geolocation Button */}
+            {/* Floating "Show Near Me / تحديد موقعي" Geolocation Button (44px min touch target) */}
             <button
               id="explore-locate-me-btn"
               type="button"
               onClick={handleLocateMe}
               disabled={locating}
-              className={`pointer-events-auto inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-bold shadow-2xl shadow-black/70 backdrop-blur-md transition-all active:scale-95 sm:text-sm cursor-pointer ${
+              className={`pointer-events-auto inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold shadow-2xl shadow-black/70 backdrop-blur-md transition-all active:scale-95 sm:gap-2 sm:px-4 sm:text-sm cursor-pointer ${
                 userCoords?.inCairoBounds
                   ? "border-sky-400/70 bg-sky-500/20 text-sky-200 hover:bg-sky-500/30"
                   : "border-[#D4AF37]/50 bg-[#141413]/90 text-white hover:border-[#FFBD00] hover:bg-[#1D1D1B]"
@@ -293,7 +299,7 @@ export function ExploreEgyptTab({
                   }`}
                 />
               )}
-              <span>
+              <span className="whitespace-nowrap">
                 {locating
                   ? ui.locating
                   : userCoords?.inCairoBounds
@@ -303,8 +309,8 @@ export function ExploreEgyptTab({
             </button>
           </div>
 
-          {/* Floating Glassmorphic Landmark Category Filter Bar */}
-          <div className="pointer-events-auto no-scrollbar -mx-3 flex flex-nowrap items-center gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+          {/* Single Horizontally Scrollable Landmark Category Filter Row on Mobile */}
+          <div className="pointer-events-auto no-scrollbar -mx-2.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-2.5 pb-0.5 sm:gap-2 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
             {FILTER_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeFilter === item.id;
@@ -314,7 +320,7 @@ export function ExploreEgyptTab({
                   id={`explore-filter-${item.id}`}
                   type="button"
                   onClick={() => setActiveFilter(item.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-bold shadow-lg shadow-black/50 backdrop-blur-md transition-all active:scale-95 cursor-pointer ${
+                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold shadow-lg shadow-black/50 backdrop-blur-md transition-all active:scale-95 sm:px-3.5 sm:py-2 cursor-pointer ${
                     active
                       ? "border-[#FFBD00] bg-gradient-to-r from-[#FFBD00] to-[#E5A800] text-[#1D1D1B]"
                       : "border-[#D4AF37]/30 bg-[#141413]/88 text-[#E5E5DF] hover:border-[#FFBD00]/65 hover:text-white"
@@ -347,11 +353,11 @@ export function ExploreEgyptTab({
           )}
         </div>
 
-        {/* FLOATING MAP CONTROLS + ANIMATED ROTATING COMPASS ROSE (Bottom-Right) */}
-        <div className="pointer-events-auto absolute right-3 bottom-24 z-[750] flex flex-col items-center gap-2 sm:right-5 sm:bottom-6">
+        {/* FLOATING MAP CONTROLS + ANIMATED ROTATING COMPASS ROSE (44x44px Touch Targets) */}
+        <div className="pointer-events-auto absolute right-3 bottom-24 z-[750] flex flex-col items-center gap-2 md:right-5 md:bottom-6">
           {/* Animated Luxury Compass Rose */}
           <div
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-[#D4AF37]/45 bg-[#141413]/90 text-[#FFBD00] shadow-xl backdrop-blur-md"
+            className="hidden h-11 w-11 items-center justify-center rounded-full border border-[#D4AF37]/45 bg-[#141413]/90 text-[#FFBD00] shadow-xl backdrop-blur-md sm:flex"
             title="Compass"
           >
             <Compass
@@ -360,24 +366,24 @@ export function ExploreEgyptTab({
             />
           </div>
 
-          {/* Zoom In / Out / Reset Stack */}
+          {/* Zoom In / Out / Reset Stack (44px x 44px touch targets) */}
           <div className="flex flex-col overflow-hidden rounded-2xl border border-[#D4AF37]/35 bg-[#141413]/92 shadow-xl backdrop-blur-md">
             <button
               type="button"
               onClick={() => mapControllerRef.current?.zoomIn()}
               aria-label="Zoom in"
-              className="flex h-10 w-10 items-center justify-center text-white transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
+              className="flex h-11 w-11 items-center justify-center text-white transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] active:bg-[#FFBD00] active:text-[#1D1D1B] cursor-pointer"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4.5 w-4.5" />
             </button>
             <div className="h-px bg-[#434343]/70" />
             <button
               type="button"
               onClick={() => mapControllerRef.current?.zoomOut()}
               aria-label="Zoom out"
-              className="flex h-10 w-10 items-center justify-center text-white transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
+              className="flex h-11 w-11 items-center justify-center text-white transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] active:bg-[#FFBD00] active:text-[#1D1D1B] cursor-pointer"
             >
-              <Minus className="h-4 w-4" />
+              <Minus className="h-4.5 w-4.5" />
             </button>
             <div className="h-px bg-[#434343]/70" />
             <button
@@ -385,9 +391,9 @@ export function ExploreEgyptTab({
               onClick={handleResetView}
               aria-label={ui.resetMap}
               title={ui.resetMap}
-              className="flex h-10 w-10 items-center justify-center text-[#FFBD00] transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
+              className="flex h-11 w-11 items-center justify-center text-[#FFBD00] transition-colors hover:bg-[#FFBD00] hover:text-[#1D1D1B] active:bg-[#FFBD00] active:text-[#1D1D1B] cursor-pointer"
             >
-              <RotateCcw className="h-4 w-4" />
+              <RotateCcw className="h-4.5 w-4.5" />
             </button>
           </div>
         </div>
@@ -396,12 +402,12 @@ export function ExploreEgyptTab({
         {!selectedLandmark && (
           <div
             dir={dir}
-            className="pointer-events-none absolute inset-x-0 bottom-3 z-[750] flex flex-col items-center gap-2 px-3 sm:bottom-5 sm:px-5"
+            className="pointer-events-none absolute inset-x-0 bottom-2.5 z-[750] flex flex-col items-center gap-2 px-2.5 sm:bottom-5 sm:px-5"
           >
-            <span className="hidden rounded-full border border-white/10 bg-black/70 px-3.5 py-1 text-[11px] font-medium text-white/80 backdrop-blur-md sm:inline-block">
+            <span className="hidden rounded-full border border-white/10 bg-black/70 px-3.5 py-1 text-[11px] font-medium text-white/80 backdrop-blur-md md:inline-block">
               {ui.dragZoomHint}
             </span>
-            <div className="pointer-events-auto no-scrollbar flex w-full max-w-5xl flex-nowrap gap-2.5 overflow-x-auto pb-1">
+            <div className="pointer-events-auto no-scrollbar flex w-full max-w-5xl flex-nowrap gap-2 overflow-x-auto pb-0.5 sm:gap-2.5">
               {visibleLandmarks.map((lm) => {
                 const copy = getLandmarkCopy(lm, lang);
                 const drive = getDriveTimeInfo(lm);
@@ -410,15 +416,15 @@ export function ExploreEgyptTab({
                     key={lm.id}
                     type="button"
                     onClick={() => handleSelectLandmark(lm)}
-                    className="group flex shrink-0 items-center gap-2.5 rounded-2xl border border-[#D4AF37]/30 bg-[#141413]/90 p-2 pe-3.5 text-start shadow-xl backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#FFBD00] cursor-pointer"
+                    className="group flex shrink-0 items-center gap-2 rounded-2xl border border-[#D4AF37]/30 bg-[#141413]/92 p-1.5 pe-3 text-start shadow-xl backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#FFBD00] active:scale-95 sm:gap-2.5 sm:p-2 sm:pe-3.5 cursor-pointer"
                   >
                     <img
                       src={lm.images[0].src}
                       alt={copy.shortName}
-                      className="h-11 w-14 shrink-0 rounded-xl object-cover"
+                      className="h-10 w-12 shrink-0 rounded-xl object-cover sm:h-11 sm:w-14"
                     />
                     <div className="min-w-0">
-                      <p className="max-w-[140px] truncate text-xs font-bold text-white group-hover:text-[#FFBD00]">
+                      <p className="max-w-[125px] truncate text-xs font-bold text-white group-hover:text-[#FFBD00] sm:max-w-[140px]">
                         {copy.shortName}
                       </p>
                       <p className="mt-0.5 text-[10px] font-semibold text-[#D4AF37]">
@@ -445,7 +451,7 @@ export function ExploreEgyptTab({
               sheetTouchStartY.current = null;
               if (dy > 90) setSelectedLandmarkId(null);
             }}
-            className="pointer-events-auto absolute inset-x-0 bottom-0 z-[800] flex max-h-[78%] flex-col overflow-hidden rounded-t-3xl border-t border-[#D4AF37]/45 bg-[#141413]/96 shadow-[0_-16px_50px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-fade-up lg:inset-y-5 lg:start-5 lg:end-auto lg:max-h-none lg:w-[410px] lg:rounded-3xl lg:border lg:animate-drawer-in"
+            className="pointer-events-auto absolute inset-x-0 bottom-0 z-[800] flex max-h-[75dvh] flex-col overflow-hidden rounded-t-3xl border-t border-[#D4AF37]/45 bg-[#141413]/97 shadow-[0_-16px_50px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-fade-up lg:inset-y-5 lg:start-5 lg:end-auto lg:max-h-none lg:w-[410px] lg:rounded-3xl lg:border lg:animate-drawer-in"
           >
             {(() => {
               const copy = getLandmarkCopy(selectedLandmark, lang);
@@ -482,9 +488,9 @@ export function ExploreEgyptTab({
                         type="button"
                         onClick={() => setSelectedLandmarkId(null)}
                         aria-label="Close"
-                        className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white backdrop-blur-md transition-colors hover:border-[#FFBD00] hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
+                        className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/75 text-white backdrop-blur-md transition-colors hover:border-[#FFBD00] hover:bg-[#FFBD00] hover:text-[#1D1D1B] active:scale-95 cursor-pointer"
                       >
-                        <X className="h-4 w-4" />
+                        <X className="h-5 w-5" />
                       </button>
                     </div>
 
