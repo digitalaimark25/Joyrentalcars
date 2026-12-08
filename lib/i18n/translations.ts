@@ -290,7 +290,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
     meta: { langName: "Arabic", nativeName: "العربية", dir: "rtl" },
     nav: {
       overview: "نظرة عامة",
-      catalogue: "الأسطول",
+      catalogue: "المعرض",
       language: "اللغة",
     },
     hero: {
@@ -298,9 +298,9 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       headline: "تأجير السيارات الفاخرة وخدمة السائق الخاص في مصر",
       overviewCopy:
         "استمتع بمتعة القيادة مع مجموعتنا الواسعة من السيارات الموثوقة. سواء كانت رحلتك للعمل أو السفر أو المغامرة، نجعل كل مشوار سلساً ومريحاً بلا عناء.",
-      ctaCatalogue: "استعرض الأسطول",
+      ctaCatalogue: "استعرض المعرض",
       ctaGallery: "معرض الصور",
-      statFleet: "أسطول حديث فاخر",
+      statFleet: "معرض سيارات فاخر",
       statService: "خدمة على مدار الساعة",
       statCoverage: "جميع أنحاء مصر",
     },
@@ -332,16 +332,16 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       sectionLabel: "معرض جوي الحصري",
       title: "لحظات من الفخامة على الطريق",
       subtitle:
-        "لمحة من أسطولنا في خدمة المؤتمرات الدولية وكبار الشخصيات وأجمل الوجهات المصرية.",
+        "لمحة من معرضنا في خدمة المؤتمرات الدولية وكبار الشخصيات وأجمل الوجهات المصرية.",
       filterAll: "الكل",
       filterEvents: "المؤتمرات والفعاليات",
       filterVip: "نقل كبار الشخصيات والمشاهير",
-      filterPortraits: "لقطات الأسطول",
+      filterPortraits: "لقطات المعرض",
       empty: "لا توجد صور في هذا القسم حالياً.",
     },
     catalogue: {
       sectionLabel: "مجموعة السيارات",
-      title: "أسطولنا المختار",
+      title: "معرضنا المختار",
       subtitle:
         "اضغط على أي سيارة لاستعراضها بزاوية 360 درجة والاطلاع على المواصفات الكاملة وطلب الحجز.",
       filterAll: "جميع السيارات",
@@ -407,7 +407,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       successMessage:
         "شكراً لاختيارك JOY Car Rental. تم إبلاغ الإدارة بطلبك وسنتواصل معك في أقرب وقت عبر واتساب أو الهاتف.",
       successRefLabel: "السيارة المختارة",
-      doneButton: "العودة للأسطول",
+      doneButton: "العودة للمعرض",
       weekdays: ["أح", "إث", "ثل", "أر", "خم", "جم", "سب"],
       months: [
         "يناير",

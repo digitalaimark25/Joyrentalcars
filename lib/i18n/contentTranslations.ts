@@ -40,7 +40,7 @@ const CATEGORY_TRANSLATIONS: Record<string, LocalizedMap> = {
 const GALLERY_TITLE_TRANSLATIONS: Record<string, LocalizedMap> = {
   "Cairo International Summit Fleet": {
     en: "Cairo International Summit Fleet",
-    ar: "أسطول مؤتمرات القاهرة الدولية",
+    ar: "سيارات مؤتمرات القاهرة الدولية",
     fr: "Flotte du Sommet International du Caire",
     de: "Flotte für Internationale Gipfel in Kairo",
     it: "Flotta Summit Internazionale del Cairo",
@@ -92,7 +92,7 @@ const GALLERY_CAPTION_TRANSLATIONS: Record<string, LocalizedMap> = {
   "Coordinated executive sedans and VIP vans serving international delegates across five-star Cairo venues.":
     {
       en: "Coordinated executive sedans and VIP vans serving international delegates across five-star Cairo venues.",
-      ar: "أسطول متكامل من سيارات السيدان التنفيذية وفانات VIP لخدمة الوفود الدولية في فنادق القاهرة الخمس نجوم.",
+      ar: "مجموعة متكاملة من سيارات السيدان التنفيذية وفانات VIP لخدمة الوفود الدولية في فنادق القاهرة الخمس نجوم.",
       fr: "Berlines exécutives et vans VIP coordonnés au service des délégations internationales dans les hôtels cinq étoiles du Caire.",
       de: "Koordinierte Business-Limousinen und VIP-Vans für internationale Delegationen an Fünf-Sterne-Standorten in Kairo.",
       it: "Berline executive e van VIP coordinati al servizio di delegazioni internazionali nei migliori hotel cinque stelle del Cairo.",
@@ -110,7 +110,7 @@ const GALLERY_CAPTION_TRANSLATIONS: Record<string, LocalizedMap> = {
   "Curated editorial portrait of our flagship executive fleet on the Giza plateau boulevard.":
     {
       en: "Curated editorial portrait of our flagship executive fleet on the Giza plateau boulevard.",
-      ar: "لقطة حصرية لأسطولنا التنفيذي الفاخر على طريق هضبة أهرامات الجيزة.",
+      ar: "لقطة حصرية لمعرضنا التنفيذي الفاخر على طريق هضبة أهرامات الجيزة.",
       fr: "Portrait éditorial de notre flotte exécutive phare sur le boulevard du plateau de Gizeh.",
       de: "Redaktionelles Porträt unserer Flaggschiff-Flotte auf dem Boulevard des Gizeh-Plateaus.",
       it: "Ritratto editoriale della nostra flotta executive ammiraglia lungo il viale dell'altopiano di Giza.",

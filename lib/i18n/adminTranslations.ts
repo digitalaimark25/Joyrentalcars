@@ -279,7 +279,7 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
     gate: {
       title: "بوابة إدارة JOY",
       subtitle:
-        "أدخل كلمة مرور البوابة لإدارة الحجوزات وأسطول السيارات ومعرض الصور.",
+        "أدخل كلمة مرور البوابة لإدارة الحجوزات ومعرض السيارات ومعرض الصور.",
       envMissing:
         "لم يتم تعيين ADMIN_PASSWORD في متغيرات البيئة. قم بإضافته في إعدادات Vercel أو .env.local.",
       passwordLabel: "كلمة مرور البوابة",
@@ -297,7 +297,7 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
     },
     tabs: {
       reservations: "الحجوزات",
-      fleet: "إدارة الأسطول",
+      fleet: "إدارة المعرض",
       gallery: "معرض الصور",
     },
     common: {
@@ -327,7 +327,7 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       updateError: "تعذر تحديث الحالة. يرجى مراجعة قواعد Firestore.",
     },
     fleet: {
-      title: "سيارات الأسطول",
+      title: "سيارات المعرض",
       subtitle:
         "أضف صورة الغلاف، واختر هيكل ولون السيارة ثلاثية الأبعاد للعرض الفوري، أو ارفع ملف .glb مخصص.",
       seedBtn: "إضافة 6 سيارات تجريبية",
@@ -351,7 +351,7 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       toggleAC: "تكييف هواء",
       toggleWifi: "واي فاي داخل السيارة",
       toggleChauffeur: "سائق خاص متاح",
-      toggleVisible: "ظاهرة في الأسطول العام",
+      toggleVisible: "ظاهرة في المعرض العام",
       featuresLabel: "المميزات الرئيسية (مفصولة بفاصلة)",
       descriptionLabel: "الوصف",
       showroom3dTitle: "نموذج المعرض ثلاثي الأبعاد (3D)",
@@ -366,7 +366,7 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       },
       paintColorLabel: "لون طلاء السيارة ثلاثية الأبعاد",
       customHexLabel: "لون مخصص",
-      coverLabel: "صورة الغلاف * (بطاقة الأسطول)",
+      coverLabel: "صورة الغلاف * (بطاقة المعرض)",
       coverPlaceholder: "https://... أو ارفع صورة بالأسفل",
       uploadCover: "رفع صورة الغلاف",
       galleryPhotosLabel: "صور المعرض الحقيقية للسيارة (خارجي وداخلي)",
@@ -379,7 +379,7 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       clearModel: "مسح .GLB",
       updateBtn: "حفظ التعديلات",
       saveBtn: "حفظ السيارة",
-      loading: "جاري تحميل الأسطول...",
+      loading: "جاري تحميل المعرض...",
       seatsUnit: "ركاب",
       bagsUnit: "حقائب",
       visible: "ظاهرة",
@@ -394,12 +394,12 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       seedBtn: "إضافة صور تجريبية للمعرض",
       addCardTitle: "إضافة صورة جديدة للمعرض",
       titleLabel: "العنوان *",
-      titlePlaceholder: "أسطول مؤتمر القاهرة الاقتصادي",
+      titlePlaceholder: "سيارات مؤتمر القاهرة الاقتصادي",
       categoryLabel: "التصنيف *",
       categories: {
         Events: "المؤتمرات والفعاليات",
         "VIP / Celebrities": "كبار الشخصيات والمشاهير",
-        Portraits: "لقطات الأسطول",
+        Portraits: "لقطات المعرض",
       },
       uploadLabel: "رفع الصورة (Vercel Blob) *",
       photoUploaded: "تم رفع الصورة ✓",
