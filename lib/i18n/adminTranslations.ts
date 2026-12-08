@@ -52,8 +52,6 @@ export interface AdminTranslations {
     title: string;
     subtitle: string;
     seedBtn: string;
-    seedDemo360Btn: string;
-    seedDemo360Success: string;
     addBtn: string;
     editModalTitle: string;
     addModalTitle: string;
@@ -77,23 +75,24 @@ export interface AdminTranslations {
     toggleVisible: string;
     featuresLabel: string;
     descriptionLabel: string;
-    spinTitle: string;
-    spinDesc: string;
-    framesReady: string;
-    videoTitle: string;
-    videoSub: string;
-    batchTitle: string;
-    batchSub: string;
-    extractingLabel: (cur: number, total: number) => string;
-    compressingLabel: (cur: number, total: number) => string;
-    uploadingLabel: (cur: number, total: number) => string;
-    previewHint: string;
-    clearFrames: string;
+    showroom3dTitle: string;
+    showroom3dDesc: string;
+    bodyTypeLabel: string;
+    bodyTypes: {
+      sedan: string;
+      suv: string;
+      van: string;
+      coupe: string;
+    };
+    paintColorLabel: string;
+    customHexLabel: string;
     coverLabel: string;
     coverPlaceholder: string;
     uploadCover: string;
     modelLabel: string;
+    modelHint: string;
     uploadModel: string;
+    clearModel: string;
     updateBtn: string;
     saveBtn: string;
     loading: string;
@@ -186,11 +185,8 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
     fleet: {
       title: "Fleet Vehicles",
       subtitle:
-        "Upload a 360° walk-around video or batch photos to auto-generate a 60fps interactive showroom turntable.",
+        "Configure each vehicle's cover photo, real-time 3D Showroom body silhouette, paint color, or optional custom .glb 3D model.",
       seedBtn: "Seed 6 Sample Cars",
-      seedDemo360Btn: "Sync V-Class 360° Studio",
-      seedDemo360Success:
-        "Synced Mercedes-Benz V-Class VIP with studio-matched 360° turntable frames! Open the Catalogue to test smooth 60fps rotation.",
       addBtn: "Add Vehicle",
       editModalTitle: "Edit Vehicle",
       addModalTitle: "Add New Vehicle",
@@ -214,24 +210,25 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       toggleVisible: "Visible on Public Catalogue",
       featuresLabel: "Key Features (comma-separated)",
       descriptionLabel: "Description",
-      spinTitle: "Automatic 360° Showroom Turntable",
-      spinDesc:
-        "Record a smooth walk-around video on your phone (or upload a batch of photos). We automatically extract & compress 36 lightweight WebP frames and set the cover photo.",
-      framesReady: "frames ready",
-      videoTitle: "360° Walk-Around Video",
-      videoSub: ".MP4, .MOV, .WEBM → auto-extracts 36 WebP frames",
-      batchTitle: "Batch 360° Photos",
-      batchSub: "Select multiple photos → auto-sorted & WebP compressed",
-      extractingLabel: (c, t) => `Generating 360° view: ${c}/${t} frames...`,
-      compressingLabel: (c, t) => `Optimizing 360° photos: ${c}/${t} frames...`,
-      uploadingLabel: (c, t) => `Uploading 360° frames to cloud: ${c}/${t}...`,
-      previewHint: "Preview of extracted 360° frames (Frame 1 = Cover Photo)",
-      clearFrames: "Clear 360° frames",
-      coverLabel: "Cover Photo * (Auto-filled from Frame 1)",
+      showroom3dTitle: "Real-Time 3D Showroom Model",
+      showroom3dDesc:
+        "Choose the 3D body silhouette and glossy showroom paint color—or upload an optional custom .glb 3D model.",
+      bodyTypeLabel: "3D Model Body Type",
+      bodyTypes: {
+        sedan: "Executive Sedan",
+        suv: "Luxury SUV",
+        van: "VIP Van / MPV",
+        coupe: "Sport Coupe",
+      },
+      paintColorLabel: "3D Car Paint Color",
+      customHexLabel: "Custom Hex",
+      coverLabel: "Cover Photo * (Catalogue Card)",
       coverPlaceholder: "https://... or upload below",
-      uploadCover: "Upload Custom Cover",
-      modelLabel: "3D Model (.glb, Optional)",
-      uploadModel: "Upload .GLB Model",
+      uploadCover: "Upload Cover Photo",
+      modelLabel: "Custom .GLB 3D File (Optional)",
+      modelHint: "Leave blank to use the built-in stylized 3D showroom model",
+      uploadModel: "Upload .GLB File",
+      clearModel: "Clear .GLB",
       updateBtn: "Update Vehicle",
       saveBtn: "Save Vehicle",
       loading: "Loading fleet...",
@@ -240,8 +237,7 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       visible: "Visible",
       hidden: "Hidden",
       deleteConfirm: (name) => `Delete "${name}" from Firestore?`,
-      requiredError:
-        "Vehicle name, brand, and either a 360° video/photos or cover photo are required.",
+      requiredError: "Vehicle name, brand, and cover photo are required.",
     },
     gallery: {
       title: "Overview Gallery",
@@ -325,11 +321,8 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
     fleet: {
       title: "سيارات الأسطول",
       subtitle:
-        "ارفع فيديو 360° حول السيارة أو مجموعة صور لإنشاء عرض تفاعلي سلس تلقائياً بسرعة 60 إطار/ثانية.",
+        "أضف صورة الغلاف، واختر هيكل ولون السيارة ثلاثية الأبعاد للعرض الفوري، أو ارفع ملف .glb مخصص.",
       seedBtn: "إضافة 6 سيارات تجريبية",
-      seedDemo360Btn: "تفعيل 360° لمرسيدس V-Class",
-      seedDemo360Success:
-        "تم تحديث مرسيدس V-Class VIP بإطارات 360° الاستوديو المتطابقة! افتح الأسطول لتجربة التدوير السلس.",
       addBtn: "إضافة سيارة",
       editModalTitle: "تعديل بيانات السيارة",
       addModalTitle: "إضافة سيارة جديدة",
@@ -353,24 +346,25 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       toggleVisible: "ظاهرة في الأسطول العام",
       featuresLabel: "المميزات الرئيسية (مفصولة بفاصلة)",
       descriptionLabel: "الوصف",
-      spinTitle: "إنشاء عرض 360° تفاعلي تلقائياً",
-      spinDesc:
-        "صوّر فيديو سريع حول السيارة بهاتفك (أو ارفع مجموعة صور). نقوم تلقائياً باستخراج وضغط 36 إطاراً خفيفاً بصيغة WebP وتعيين صورة الغلاف.",
-      framesReady: "إطار جاهز",
-      videoTitle: "فيديو 360° حول السيارة",
-      videoSub: "MP4 / MOV / WEBM ← استخراج 36 إطار WebP تلقائياً",
-      batchTitle: "مجموعة صور 360°",
-      batchSub: "اختر عدة صور ← ترتيب تلقائي وضغط WebP",
-      extractingLabel: (c, t) => `جاري إنشاء عرض 360°: ${c}/${t} إطار...`,
-      compressingLabel: (c, t) => `جاري تحسين صور 360°: ${c}/${t} إطار...`,
-      uploadingLabel: (c, t) => `جاري رفع إطارات 360° للسحابة: ${c}/${t}...`,
-      previewHint: "معاينة إطارات 360° المستخرجة (الإطار 1 = صورة الغلاف)",
-      clearFrames: "مسح إطارات 360°",
-      coverLabel: "صورة الغلاف * (تُملأ تلقائياً من الإطار 1)",
+      showroom3dTitle: "نموذج المعرض ثلاثي الأبعاد (3D)",
+      showroom3dDesc:
+        "اختر فئة الهيكل ثلاثي الأبعاد ولون الطلاء اللامع — أو ارفع ملف .glb مخصص إذا كان متوفراً.",
+      bodyTypeLabel: "فئة الهيكل ثلاثي الأبعاد",
+      bodyTypes: {
+        sedan: "سيدان تنفيذية",
+        suv: "دفع رباعي فاخرة SUV",
+        van: "فان VIP / عائلية MPV",
+        coupe: "كوبيه رياضية",
+      },
+      paintColorLabel: "لون طلاء السيارة ثلاثية الأبعاد",
+      customHexLabel: "لون مخصص",
+      coverLabel: "صورة الغلاف * (بطاقة الأسطول)",
       coverPlaceholder: "https://... أو ارفع صورة بالأسفل",
-      uploadCover: "رفع صورة غلاف مخصصة",
-      modelLabel: "نموذج ثلاثي الأبعاد (.glb - اختياري)",
+      uploadCover: "رفع صورة الغلاف",
+      modelLabel: "ملف ثلاثي الأبعاد مخصص .GLB (اختياري)",
+      modelHint: "اتركه فارغاً لاستخدام النموذج ثلاثي الأبعاد المدمج",
       uploadModel: "رفع ملف .GLB",
+      clearModel: "مسح .GLB",
       updateBtn: "حفظ التعديلات",
       saveBtn: "حفظ السيارة",
       loading: "جاري تحميل الأسطول...",
@@ -379,8 +373,7 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       visible: "ظاهرة",
       hidden: "مخفية",
       deleteConfirm: (name) => `هل أنت متأكد من حذف "${name}" من قاعدة البيانات؟`,
-      requiredError:
-        "يرجى إدخال اسم السيارة والماركة ورفع فيديو/صور 360° أو صورة غلاف.",
+      requiredError: "يرجى إدخال اسم السيارة والماركة وصورة الغلاف.",
     },
     gallery: {
       title: "معرض الصور الرئيسي",

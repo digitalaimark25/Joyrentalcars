@@ -51,6 +51,9 @@ rules_version = '2';
 //   - coverImage: string (required, 0..2000)
 //   - galleryImages: list (required, size <= 24)
 //   - model3dUrl: string (required, 0..2000)
+//   - modelUrl: string (optional, 0..2000)
+//   - bodyType: string (optional, in ['sedan', 'suv', 'van', 'coupe'])
+//   - colorHex: string (optional, #RRGGBB, size == 7)
 //   - spinFrames: list (optional, size <= 72)
 //   - visible: bool (required)
 //   - sortOrder: int (optional)
@@ -147,6 +150,21 @@ service cloud.firestore {
       return !(field in data) || isValidList(data[field], maxSize);
     }
 
+    function isOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isValidString(data[field], minLen, maxLen);
+    }
+
+    function isOptionalEnum(data, field, allowedValues) {
+      return !(field in data) || (data[field] is string && data[field] in allowedValues);
+    }
+
+    function isOptionalHexColor(data, field) {
+      return !(field in data) ||
+             (data[field] is string &&
+              data[field].size() == 7 &&
+              data[field].matches("^#[0-9A-Fa-f]{6}$"));
+    }
+
     function isCreatedAtImmutable() {
       return !('createdAt' in resource.data) ||
              request.resource.data.createdAt == resource.data.createdAt;
@@ -161,8 +179,8 @@ service cloud.firestore {
                'name', 'brand', 'category', 'year', 'passengers', 'luggage',
                'transmission', 'fuelType', 'hasAC', 'hasWifi', 'hasChauffeur',
                'features', 'description', 'coverImage', 'galleryImages',
-               'model3dUrl', 'spinFrames', 'visible', 'sortOrder', 'createdAt',
-               'updatedAt'
+               'model3dUrl', 'modelUrl', 'bodyType', 'colorHex', 'spinFrames',
+               'visible', 'sortOrder', 'createdAt', 'updatedAt'
              ]) &&
              hasRequiredFields(data, [
                'name', 'brand', 'category', 'year', 'passengers', 'luggage',
@@ -186,6 +204,9 @@ service cloud.firestore {
              isValidString(data.coverImage, 0, 2000) &&
              isValidList(data.galleryImages, 24) &&
              isValidString(data.model3dUrl, 0, 2000) &&
+             isOptionalString(data, 'modelUrl', 0, 2000) &&
+             isOptionalEnum(data, 'bodyType', ['sedan', 'suv', 'van', 'coupe']) &&
+             isOptionalHexColor(data, 'colorHex') &&
              isOptionalList(data, 'spinFrames', 72) &&
              data.visible is bool &&
              isOptionalInt(data, 'sortOrder') &&

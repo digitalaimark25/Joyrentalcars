@@ -13,10 +13,10 @@ import {
   Check,
   CalendarCheck,
 } from "lucide-react";
-import type { Car } from "@/lib/types";
+import { inferCarBodyType, type Car } from "@/lib/types";
 import { useI18n } from "@/lib/i18n/context";
 import { localizeCarContent } from "@/lib/i18n/contentTranslations";
-import { Car360Viewer } from "./Car360Viewer";
+import { Car3DShowroom } from "./Car3DShowroom";
 
 interface VehicleDetailModalProps {
   car: Car;
@@ -129,13 +129,12 @@ export function VehicleDetailModal({
 
         {/* Scrollable Body */}
         <div className="flex-1 space-y-6 overflow-y-auto p-5 sm:p-6">
-          {/* Interactive 3D / 360° Car Viewer */}
-          <Car360Viewer
+          {/* Real-Time 3D WebGL Showroom */}
+          <Car3DShowroom
             carName={car.name}
-            coverImage={car.coverImage}
-            galleryImages={car.galleryImages}
-            spinFrames={car.spinFrames}
-            model3dUrl={car.model3dUrl}
+            bodyType={inferCarBodyType(car.bodyType, car.category, car.name)}
+            colorHex={car.colorHex || "#0B0B0B"}
+            modelUrl={car.modelUrl || car.model3dUrl}
           />
 
           {/* Description */}

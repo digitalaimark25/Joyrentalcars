@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Users, Briefcase, UserCheck, ChevronRight, RotateCw } from "lucide-react";
+import { Users, Briefcase, UserCheck, ChevronRight, Box } from "lucide-react";
 import type { Car } from "@/lib/types";
 import { useI18n } from "@/lib/i18n/context";
 import {
@@ -104,10 +104,10 @@ export function CatalogueTab({ cars, onSelectCar }: CatalogueTabProps) {
                     {localized.category}
                   </span>
 
-                  {/* 360 / 3D Badge */}
+                  {/* 3D Showroom Badge */}
                   <span className="absolute end-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-white/90 ring-1 ring-[#434343] backdrop-blur-sm">
-                    <RotateCw className="h-3 w-3 text-[#FFBD00]" />
-                    <span>{car.model3dUrl ? "3D" : "360°"}</span>
+                    <Box className="h-3 w-3 text-[#FFBD00]" />
+                    <span>3D</span>
                   </span>
                 </div>
 

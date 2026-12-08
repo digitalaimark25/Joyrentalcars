@@ -1,26 +1,12 @@
 import type { Car, GalleryItem } from "./types";
 
-export const V_CLASS_360_FRAMES: string[] = [
-  "/images/v-class-360/frame-02.webp", // 45° Front-Right 3/4 (Hero default)
-  "/images/v-class-360/frame-03.webp", // 90° Right Side Profile
-  "/images/v-class-360/frame-04.webp", // 115° Rear-Right Side
-  "/images/v-class-360/frame-05.webp", // 140° Rear-Right 3/4
-  "/images/v-class-360/frame-06.webp", // 165° Rear-Right Deep
-  "/images/v-class-360/frame-07.webp", // 195° Rear-Left Deep
-  "/images/v-class-360/frame-08.webp", // 220° Rear-Left 3/4
-  "/images/v-class-360/frame-09.webp", // 245° Rear-Left Side
-  "/images/v-class-360/frame-10.webp", // 270° Left Side Profile
-  "/images/v-class-360/frame-11.webp", // 315° Front-Left 3/4
-  "/images/v-class-360/frame-01.webp", // 0° Direct Front
-];
-
 export const SEED_CARS: Car[] = [
   {
     id: "mercedes-e-class",
-    name: "Mercedes-Benz E-Class",
+    name: "Mercedes-Benz E 300",
     brand: "Mercedes-Benz",
     category: "Luxury Sedan",
-    year: 2025,
+    year: 2023,
     passengers: 4,
     luggage: 3,
     transmission: "Automatic",
@@ -38,12 +24,10 @@ export const SEED_CARS: Car[] = [
     description:
       "Refined executive comfort engineered for Cairo business transfers, diplomatic itineraries, and seamless airport arrivals.",
     coverImage: "/images/mercedes-e-class.jpg",
-    galleryImages: [
-      "/images/mercedes-e-class.jpg",
-      "/images/gallery-portraits.jpg",
-      "/images/gallery-vip.jpg",
-      "/images/gallery-events.jpg",
-    ],
+    galleryImages: ["/images/mercedes-e-class.jpg"],
+    bodyType: "sedan",
+    colorHex: "#0B0B0B",
+    modelUrl: "",
     model3dUrl: "",
     visible: true,
     sortOrder: 1,
@@ -71,11 +55,10 @@ export const SEED_CARS: Car[] = [
     description:
       "Commanding presence and effortless highway poise for Cairo, North Coast, and Red Sea luxury escapes.",
     coverImage: "/images/bmw-x5.jpg",
-    galleryImages: [
-      "/images/bmw-x5.jpg",
-      "/images/gallery-portraits.jpg",
-      "/images/gallery-events.jpg",
-    ],
+    galleryImages: ["/images/bmw-x5.jpg"],
+    bodyType: "suv",
+    colorHex: "#3A3D42",
+    modelUrl: "",
     model3dUrl: "",
     visible: true,
     sortOrder: 2,
@@ -103,11 +86,10 @@ export const SEED_CARS: Car[] = [
     description:
       "Egypt's icon of prestige and reliability—equally at home at five-star Giza resorts, Siwa excursions, and VIP convoys.",
     coverImage: "/images/toyota-land-cruiser.jpg",
-    galleryImages: [
-      "/images/toyota-land-cruiser.jpg",
-      "/images/gallery-portraits.jpg",
-      "/images/gallery-vip.jpg",
-    ],
+    galleryImages: ["/images/toyota-land-cruiser.jpg"],
+    bodyType: "suv",
+    colorHex: "#0B0B0B",
+    modelUrl: "",
     model3dUrl: "",
     visible: true,
     sortOrder: 3,
@@ -134,13 +116,11 @@ export const SEED_CARS: Car[] = [
     ],
     description:
       "First-class mobile lounge crafted for delegations, celebrity entourages, and private family tours across Egypt.",
-    coverImage: "/images/v-class-360/frame-02.webp",
-    galleryImages: [
-      "/images/v-class-360/frame-02.webp",
-      "/images/gallery-events.jpg",
-      "/images/gallery-vip.jpg",
-    ],
-    spinFrames: V_CLASS_360_FRAMES,
+    coverImage: "/images/mercedes-v-class.jpg",
+    galleryImages: ["/images/mercedes-v-class.jpg"],
+    bodyType: "van",
+    colorHex: "#0B0B0B",
+    modelUrl: "",
     model3dUrl: "",
     visible: true,
     sortOrder: 4,
@@ -168,11 +148,10 @@ export const SEED_CARS: Car[] = [
     description:
       "Spacious lounge-grade MPV ideal for families and small groups seeking relaxed inter-city transfers from Cairo to Alexandria or Ain Sokhna.",
     coverImage: "/images/kia-carnival.jpg",
-    galleryImages: [
-      "/images/kia-carnival.jpg",
-      "/images/gallery-events.jpg",
-      "/images/gallery-portraits.jpg",
-    ],
+    galleryImages: ["/images/kia-carnival.jpg"],
+    bodyType: "van",
+    colorHex: "#10203D",
+    modelUrl: "",
     model3dUrl: "",
     visible: true,
     sortOrder: 5,
@@ -200,11 +179,10 @@ export const SEED_CARS: Car[] = [
     description:
       "Futuristic panoramic luxury shuttle designed for unobstructed views of the Pyramids, Luxor temples, and Cairo's skyline.",
     coverImage: "/images/hyundai-staria.jpg",
-    galleryImages: [
-      "/images/hyundai-staria.jpg",
-      "/images/gallery-events.jpg",
-      "/images/gallery-vip.jpg",
-    ],
+    galleryImages: ["/images/hyundai-staria.jpg"],
+    bodyType: "van",
+    colorHex: "#0B0B0B",
+    modelUrl: "",
     model3dUrl: "",
     visible: true,
     sortOrder: 6,
