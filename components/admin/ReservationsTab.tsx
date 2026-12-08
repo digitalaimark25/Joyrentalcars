@@ -180,7 +180,27 @@ export function ReservationsTab({ t }: ReservationsTabProps) {
               /[^\d]/g,
               ""
             );
-            const whatsappHref = `https://wa.me/${cleanPhone}`;
+            const purposeText = res.bookingPurpose
+              ? t.reservations.purposes[res.bookingPurpose]
+              : null;
+            const serviceText = res.serviceDurationType
+              ? t.reservations.serviceTypes[res.serviceDurationType]
+              : null;
+            const combinedBadge = [purposeText, serviceText]
+              .filter(Boolean)
+              .join(" • ");
+
+            const waSummary =
+              t.dir === "rtl"
+                ? `مرحباً ${res.fullName}، شكراً لتواصلك مع JOY Car Rental بخصوص ${res.carName}${
+                    combinedBadge ? ` (${combinedBadge})` : ""
+                  } من ${res.pickupDate} إلى ${res.returnDate}.`
+                : `Hello ${res.fullName}, thank you for contacting JOY Car Rental regarding ${res.carName}${
+                    combinedBadge ? ` (${combinedBadge})` : ""
+                  } from ${res.pickupDate} to ${res.returnDate}.`;
+            const whatsappHref = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+              waSummary
+            )}`;
             const telHref = `tel:${res.fullPhone || res.phone}`;
 
             return (
@@ -191,7 +211,7 @@ export function ReservationsTab({ t }: ReservationsTabProps) {
                 <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
                   {/* Client & Vehicle Details */}
                   <div className="space-y-3">
-                    <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
                           STATUS_STYLES[res.status] || STATUS_STYLES.new
@@ -203,6 +223,11 @@ export function ReservationsTab({ t }: ReservationsTabProps) {
                         <CarIcon className="h-4 w-4" />
                         {res.carName}
                       </span>
+                      {combinedBadge && (
+                        <span className="rounded-full border border-[#FFBD00]/45 bg-[#FFBD00]/12 px-2.5 py-0.5 text-[11px] font-bold text-[#FFBD00]">
+                          {combinedBadge}
+                        </span>
+                      )}
                       {res.language && (
                         <span className="rounded bg-[#1D1D1B] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#B5B5B0]">
                           {res.language}

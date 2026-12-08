@@ -86,6 +86,8 @@ rules_version = '2';
 //   - pickupLocation: string (required, 1..300, immutable)
 //   - destination: string (required, 0..600, immutable)
 //   - language: string (required, in ['en', 'ar', 'fr', 'de', 'it', 'ru'], immutable)
+//   - bookingPurpose: string (optional, in ['wedding', 'tourism'], immutable)
+//   - serviceDurationType: string (optional, in ['transfer', 'full_day'], immutable)
 //   - status: string (required, 'new' on create; in ['new', 'contacted', 'confirmed', 'cancelled'])
 //   - createdAt: timestamp (required, == request.time on create, immutable)
 //
@@ -237,7 +239,8 @@ service cloud.firestore {
       return hasOnlyAllowedFields(data, [
                'carId', 'carName', 'carImage', 'fullName', 'countryCode',
                'phone', 'fullPhone', 'email', 'pickupDate', 'returnDate',
-               'pickupLocation', 'destination', 'language', 'status', 'createdAt'
+               'pickupLocation', 'destination', 'language', 'bookingPurpose',
+               'serviceDurationType', 'status', 'createdAt'
              ]) &&
              hasRequiredFields(data, [
                'carId', 'carName', 'carImage', 'fullName', 'countryCode',
@@ -257,6 +260,8 @@ service cloud.firestore {
              isValidString(data.pickupLocation, 1, 300) &&
              isValidString(data.destination, 0, 600) &&
              data.language in ['en', 'ar', 'fr', 'de', 'it', 'ru'] &&
+             isOptionalEnum(data, 'bookingPurpose', ['wedding', 'tourism']) &&
+             isOptionalEnum(data, 'serviceDurationType', ['transfer', 'full_day']) &&
              data.status in ['new', 'contacted', 'confirmed', 'cancelled'] &&
              data.createdAt is timestamp;
     }

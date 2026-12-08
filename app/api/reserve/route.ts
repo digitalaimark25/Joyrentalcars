@@ -3,14 +3,16 @@ import { NextResponse } from "next/server";
 interface ReserveBody {
   carName: string;
   fullName: string;
-  email: string;
+  email?: string;
   countryCode: string;
   phone: string;
   fullPhone: string;
   pickupDate: string;
   returnDate: string;
   pickupLocation: string;
-  destination: string;
+  destination?: string;
+  bookingPurpose?: "wedding" | "tourism";
+  serviceDurationType?: "transfer" | "full_day";
   language?: string;
 }
 
@@ -20,6 +22,18 @@ function escapeHtml(input: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function formatPurpose(purpose?: string): string | null {
+  if (purpose === "wedding") return "Wedding / زفاف";
+  if (purpose === "tourism") return "Tourism / سياحي";
+  return null;
+}
+
+function formatServiceType(serviceType?: string): string | null {
+  if (serviceType === "transfer") return "Single Transfer / توصيلة فقط";
+  if (serviceType === "full_day") return "Full Day / اليوم كامل";
+  return null;
 }
 
 export async function POST(request: Request) {
@@ -41,13 +55,21 @@ export async function POST(request: Request) {
     }
 
     const cleanedPhone = body.fullPhone.replace(/[^\d]/g, "");
-    const whatsappUrl = `https://wa.me/${cleanedPhone}`;
+    const purposeLabel = formatPurpose(body.bookingPurpose);
+    const serviceLabel = formatServiceType(body.serviceDurationType);
+    const summaryParts = [purposeLabel, serviceLabel].filter(Boolean).join(" • ");
+
+    const waPrefill = encodeURIComponent(
+      `Hello ${body.fullName}, thank you for contacting JOY Car Rental regarding ${body.carName}${
+        summaryParts ? ` (${summaryParts})` : ""
+      } from ${body.pickupDate} to ${body.returnDate}.`
+    );
+    const whatsappUrl = `https://wa.me/${cleanedPhone}?text=${waPrefill}`;
 
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
     const chatId = process.env.TELEGRAM_CHAT_ID;
 
     if (!botToken || !chatId) {
-      // Allow graceful completion when Telegram env vars are not yet configured
       return NextResponse.json({
         ok: true,
         telegramSent: false,
@@ -60,17 +82,21 @@ export async function POST(request: Request) {
       `🚘 <b>NEW JOY CAR RENTAL INQUIRY</b>`,
       ``,
       `<b>Selected Car:</b> ${escapeHtml(body.carName)}`,
+      purposeLabel ? `<b>Purpose:</b> ${escapeHtml(purposeLabel)}` : null,
+      serviceLabel ? `<b>Service Type:</b> ${escapeHtml(serviceLabel)}` : null,
       `<b>Client Name:</b> ${escapeHtml(body.fullName)}`,
       body.email ? `<b>Email:</b> ${escapeHtml(body.email)}` : null,
       `<b>Phone:</b> ${escapeHtml(body.fullPhone)}`,
-      `<b>WhatsApp:</b> <a href="${whatsappUrl}">Chat on WhatsApp</a> (${whatsappUrl})`,
+      `<b>WhatsApp:</b> <a href="${whatsappUrl}">Chat on WhatsApp</a>`,
       ``,
       `<b>Dates:</b> ${escapeHtml(body.pickupDate)} → ${escapeHtml(body.returnDate)}`,
       `<b>Pick-up Location:</b> ${escapeHtml(body.pickupLocation)}`,
       body.destination
         ? `<b>Destination / Plan:</b> ${escapeHtml(body.destination)}`
         : null,
-      body.language ? `<b>Language:</b> ${escapeHtml(body.language.toUpperCase())}` : null,
+      body.language
+        ? `<b>Language:</b> ${escapeHtml(body.language.toUpperCase())}`
+        : null,
     ]
       .filter(Boolean)
       .join("\n");

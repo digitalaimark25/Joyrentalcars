@@ -37,6 +37,14 @@ export interface AdminTranslations {
       confirmed: string;
       cancelled: string;
     };
+    purposes: {
+      wedding: string;
+      tourism: string;
+    };
+    serviceTypes: {
+      transfer: string;
+      full_day: string;
+    };
     listening: string;
     emptyTitle: string;
     emptySubtitle: string;
@@ -173,6 +181,14 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
         contacted: "Contacted",
         confirmed: "Confirmed",
         cancelled: "Cancelled",
+      },
+      purposes: {
+        wedding: "Wedding",
+        tourism: "Tourism",
+      },
+      serviceTypes: {
+        transfer: "Single Transfer",
+        full_day: "Full Day",
       },
       listening: "Listening for live reservations...",
       emptyTitle: "No reservations in this view",
@@ -313,6 +329,14 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
         contacted: "تم التواصل",
         confirmed: "مؤكد",
         cancelled: "ملغي",
+      },
+      purposes: {
+        wedding: "زفاف",
+        tourism: "سياحي",
+      },
+      serviceTypes: {
+        transfer: "توصيلة فقط",
+        full_day: "اليوم كامل",
       },
       listening: "جاري متابعة الحجوزات المباشرة...",
       emptyTitle: "لا توجد حجوزات في هذا القسم",

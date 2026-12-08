@@ -83,6 +83,17 @@ export interface TranslationDictionary {
     title: string;
     subtitle: string;
     selectedVehicle: string;
+    bookingPurposeLabel: string;
+    purposeWeddingTitle: string;
+    purposeWeddingSubtitle: string;
+    purposeTourismTitle: string;
+    purposeTourismSubtitle: string;
+    serviceTypeLabel: string;
+    serviceTransferTitle: string;
+    serviceTransferSubtitle: string;
+    serviceFullDayTitle: string;
+    serviceFullDaySubtitle: string;
+    bookingSummaryLabel: string;
     fullName: string;
     fullNamePlaceholder: string;
     phone: string;
@@ -237,6 +248,17 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       subtitle:
         "Share your itinerary and our concierge team will contact you promptly to confirm availability.",
       selectedVehicle: "Selected Vehicle",
+      bookingPurposeLabel: "Booking Purpose",
+      purposeWeddingTitle: "Wedding",
+      purposeWeddingSubtitle: "Weddings & Special Events",
+      purposeTourismTitle: "Tourism",
+      purposeTourismSubtitle: "Tours & Sightseeing",
+      serviceTypeLabel: "Service Type",
+      serviceTransferTitle: "Single Transfer",
+      serviceTransferSubtitle: "Point-to-point drop-off",
+      serviceFullDayTitle: "Full Day",
+      serviceFullDaySubtitle: "Car stays with you all day",
+      bookingSummaryLabel: "Selected Plan",
       fullName: "Full Name",
       fullNamePlaceholder: "e.g. Alexander Weber",
       phone: "Phone / WhatsApp Number",
@@ -382,6 +404,17 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       subtitle:
         "أدخل تفاصيل رحلتك وسيتواصل معك فريقنا فوراً لتأكيد الحجز وترتيب كافة التفاصيل.",
       selectedVehicle: "السيارة المختارة",
+      bookingPurposeLabel: "الغرض من الحجز",
+      purposeWeddingTitle: "زفاف",
+      purposeWeddingSubtitle: "مناسبات وحفلات الزفاف",
+      purposeTourismTitle: "سياحي",
+      purposeTourismSubtitle: "جولات ورحلات سياحية",
+      serviceTypeLabel: "نوع الخدمة والمدة",
+      serviceTransferTitle: "توصيلة فقط",
+      serviceTransferSubtitle: "توصيلة من نقطة إلى أخرى",
+      serviceFullDayTitle: "اليوم كامل",
+      serviceFullDaySubtitle: "السيارة والسائق معك طوال اليوم",
+      bookingSummaryLabel: "ملخص الاختيار",
       fullName: "الاسم الكامل",
       fullNamePlaceholder: "مثال: أحمد المنصور",
       phone: "رقم الهاتف / واتساب",
@@ -527,6 +560,17 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       subtitle:
         "Partagez votre itinéraire et notre conciergerie vous contactera rapidement pour confirmer la disponibilité.",
       selectedVehicle: "Véhicule Sélectionné",
+      bookingPurposeLabel: "Objet de la Réservation",
+      purposeWeddingTitle: "Mariage",
+      purposeWeddingSubtitle: "Mariages & Événements Spéciaux",
+      purposeTourismTitle: "Tourisme",
+      purposeTourismSubtitle: "Circuits & Excursions",
+      serviceTypeLabel: "Type de Service",
+      serviceTransferTitle: "Transfert Simple",
+      serviceTransferSubtitle: "Trajet d’un point à un autre",
+      serviceFullDayTitle: "Journée Complète",
+      serviceFullDaySubtitle: "Voiture et chauffeur toute la journée",
+      bookingSummaryLabel: "Formule Sélectionnée",
       fullName: "Nom Complet",
       fullNamePlaceholder: "ex. Jean-Luc Moreau",
       phone: "Téléphone / WhatsApp",
@@ -672,6 +716,17 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       subtitle:
         "Teilen Sie uns Ihre Reisedaten mit – unser Concierge-Team meldet sich umgehend zur Bestätigung.",
       selectedVehicle: "Ausgewähltes Fahrzeug",
+      bookingPurposeLabel: "Buchungszweck",
+      purposeWeddingTitle: "Hochzeit",
+      purposeWeddingSubtitle: "Hochzeiten & Besondere Anlässe",
+      purposeTourismTitle: "Tourismus",
+      purposeTourismSubtitle: "Touren & Sightseeing",
+      serviceTypeLabel: "Serviceart",
+      serviceTransferTitle: "Einzeltransfer",
+      serviceTransferSubtitle: "Punkt-zu-Punkt-Fahrt",
+      serviceFullDayTitle: "Ganzer Tag",
+      serviceFullDaySubtitle: "Fahrzeug & Chauffeur den ganzen Tag",
+      bookingSummaryLabel: "Ausgewählter Service",
       fullName: "Vollständiger Name",
       fullNamePlaceholder: "z. B. Lukas Schneider",
       phone: "Telefon / WhatsApp-Nummer",
@@ -817,6 +872,17 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       subtitle:
         "Condividi il tuo itinerario e il nostro team ti contatterà al più presto per confermare la disponibilità.",
       selectedVehicle: "Veicolo Selezionato",
+      bookingPurposeLabel: "Scopo della Prenotazione",
+      purposeWeddingTitle: "Matrimonio",
+      purposeWeddingSubtitle: "Matrimoni & Eventi Speciali",
+      purposeTourismTitle: "Turismo",
+      purposeTourismSubtitle: "Tour & Visite Guidate",
+      serviceTypeLabel: "Tipo di Servizio",
+      serviceTransferTitle: "Transfer Singolo",
+      serviceTransferSubtitle: "Trasferimento da punto a punto",
+      serviceFullDayTitle: "Giornata Intera",
+      serviceFullDaySubtitle: "Auto e autista con te tutto il giorno",
+      bookingSummaryLabel: "Opzione Selezionata",
       fullName: "Nome Completo",
       fullNamePlaceholder: "es. Marco Rossi",
       phone: "Telefono / WhatsApp",
@@ -962,6 +1028,17 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       subtitle:
         "Укажите детали вашей поездки, и наш консьерж свяжется с вами в ближайшее время для подтверждения.",
       selectedVehicle: "Выбранный Автомобиль",
+      bookingPurposeLabel: "Цель Бронирования",
+      purposeWeddingTitle: "Свадьба",
+      purposeWeddingSubtitle: "Свадьбы и Торжества",
+      purposeTourismTitle: "Туризм",
+      purposeTourismSubtitle: "Туры и Экскурсии",
+      serviceTypeLabel: "Тип Услуги",
+      serviceTransferTitle: "Один Трансфер",
+      serviceTransferSubtitle: "Поездка из точки в точку",
+      serviceFullDayTitle: "Весь День",
+      serviceFullDaySubtitle: "Авто и водитель с вами весь день",
+      bookingSummaryLabel: "Выбранный Формат",
       fullName: "Полное Имя",
       fullNamePlaceholder: "например, Дмитрий Соколов",
       phone: "Телефон / WhatsApp",

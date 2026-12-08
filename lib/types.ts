@@ -79,6 +79,8 @@ export interface GalleryItem {
 }
 
 export type ReservationStatus = "new" | "contacted" | "confirmed" | "cancelled";
+export type BookingPurpose = "wedding" | "tourism";
+export type ServiceDurationType = "transfer" | "full_day";
 
 export interface Reservation {
   id: string;
@@ -94,6 +96,8 @@ export interface Reservation {
   returnDate: string;
   pickupLocation: string;
   destination: string;
+  bookingPurpose?: BookingPurpose;
+  serviceDurationType?: ServiceDurationType;
   language: LanguageCode;
   status: ReservationStatus;
   createdAt?: { seconds: number; nanoseconds: number } | string | null;
