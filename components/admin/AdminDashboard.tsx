@@ -10,6 +10,7 @@ import {
   Images,
   Loader2,
   ArrowLeft,
+  Settings,
 } from "lucide-react";
 import {
   ADMIN_TRANSLATIONS,
@@ -19,8 +20,9 @@ import { FlagIcon } from "@/components/FlagIcons";
 import { ReservationsTab } from "./ReservationsTab";
 import { FleetTab } from "./FleetTab";
 import { GalleryTab } from "./GalleryTab";
+import { SettingsTab } from "./SettingsTab";
 
-type PortalTab = "reservations" | "fleet" | "gallery";
+type PortalTab = "reservations" | "fleet" | "gallery" | "settings";
 const ADMIN_LANG_STORAGE_KEY = "joy_portal_admin_lang";
 
 export function AdminDashboard() {
@@ -218,6 +220,7 @@ export function AdminDashboard() {
     { key: "reservations", label: t.tabs.reservations, icon: CalendarClock },
     { key: "fleet", label: t.tabs.fleet, icon: Car },
     { key: "gallery", label: t.tabs.gallery, icon: Images },
+    { key: "settings", label: t.tabs.settings, icon: Settings },
   ];
 
   return (
@@ -277,7 +280,7 @@ export function AdminDashboard() {
 
       {/* Dashboard Body */}
       <main className="mx-auto max-w-7xl px-4 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 lg:px-8">
-        {/* 3 Admin Tabs — Horizontal scroll on compact mobile */}
+        {/* Admin Tabs — Horizontal scroll on compact mobile */}
         <div className="no-scrollbar -mx-4 mb-6 flex flex-nowrap gap-2 overflow-x-auto border-b border-[#434343]/70 px-4 pb-4 sm:mx-0 sm:mb-8 sm:flex-wrap sm:overflow-visible sm:px-0">
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -303,6 +306,7 @@ export function AdminDashboard() {
         {activeTab === "reservations" && <ReservationsTab t={t} />}
         {activeTab === "fleet" && <FleetTab t={t} />}
         {activeTab === "gallery" && <GalleryTab t={t} />}
+        {activeTab === "settings" && <SettingsTab t={t} />}
       </main>
     </div>
   );

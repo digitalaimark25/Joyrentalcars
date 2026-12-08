@@ -17,6 +17,7 @@ import { localizeGalleryItem } from "@/lib/i18n/contentTranslations";
 interface OverviewTabProps {
   galleryItems: GalleryItem[];
   onExploreCatalogue: () => void;
+  onLightboxChange?: (open: boolean) => void;
 }
 
 type FilterOption = "All" | GalleryCategory;
@@ -24,10 +25,18 @@ type FilterOption = "All" | GalleryCategory;
 export function OverviewTab({
   galleryItems,
   onExploreCatalogue,
+  onLightboxChange,
 }: OverviewTabProps) {
   const { t, dir, lang } = useI18n();
   const [selectedCategory, setSelectedCategory] = useState<FilterOption>("All");
-  const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
+  const [lightboxItem, setLightboxItemState] = useState<GalleryItem | null>(
+    null
+  );
+
+  const setLightboxItem = (item: GalleryItem | null) => {
+    setLightboxItemState(item);
+    onLightboxChange?.(Boolean(item));
+  };
 
   const filteredGallery = useMemo(() => {
     if (selectedCategory === "All") return galleryItems;

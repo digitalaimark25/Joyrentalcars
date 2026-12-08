@@ -23,6 +23,7 @@ export interface AdminTranslations {
     reservations: string;
     fleet: string;
     gallery: string;
+    settings: string;
   };
   common: {
     firestoreNotConfigured: string;
@@ -139,6 +140,18 @@ export interface AdminTranslations {
     requiredError: string;
     deleteConfirm: (title: string) => string;
   };
+  settings: {
+    title: string;
+    subtitle: string;
+    whatsappCardTitle: string;
+    whatsappLabel: string;
+    whatsappHint: string;
+    testLink: string;
+    saveBtn: string;
+    savedSuccess: string;
+    invalidNumber: string;
+    saveError: string;
+  };
 }
 
 export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
@@ -167,6 +180,7 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       reservations: "Reservations",
       fleet: "Fleet Management",
       gallery: "Overview Gallery",
+      settings: "Settings",
     },
     common: {
       firestoreNotConfigured: "Firestore is not configured yet.",
@@ -288,6 +302,21 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       requiredError: "Title and photo are required.",
       deleteConfirm: (title) => `Delete "${title}" from Overview Gallery?`,
     },
+    settings: {
+      title: "Site Settings",
+      subtitle:
+        "Manage global contact channels and floating widget settings across the public website.",
+      whatsappCardTitle: "Floating WhatsApp Contact Widget",
+      whatsappLabel: "WhatsApp Phone Number (International Format)",
+      whatsappHint:
+        "Enter digits only including country code without + or spaces (e.g. 201094166671).",
+      testLink: "Test WhatsApp Link",
+      saveBtn: "Save Settings",
+      savedSuccess: "Settings saved and synced live.",
+      invalidNumber:
+        "Please enter a valid international WhatsApp number (7 to 20 digits, numbers only).",
+      saveError: "Failed to save settings. Please check Firestore rules.",
+    },
   },
 
   ar: {
@@ -315,6 +344,7 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       reservations: "الحجوزات",
       fleet: "إدارة المعرض",
       gallery: "معرض الصور",
+      settings: "الإعدادات",
     },
     common: {
       firestoreNotConfigured: "لم يتم إعداد Firestore بعد.",
@@ -435,6 +465,21 @@ export const ADMIN_TRANSLATIONS: Record<AdminLang, AdminTranslations> = {
       loading: "جاري تحميل المعرض...",
       requiredError: "العنوان والصورة مطلوبان.",
       deleteConfirm: (title) => `هل تريد حذف "${title}" من معرض الصور؟`,
+    },
+    settings: {
+      title: "إعدادات الموقع",
+      subtitle:
+        "إدارة قنوات التواصل وإعدادات زر واتساب العائم في الموقع العام.",
+      whatsappCardTitle: "زر التواصل العائم عبر واتساب",
+      whatsappLabel: "رقم واتساب (بالصيغة الدولية)",
+      whatsappHint:
+        "أدخل الأرقام فقط مع مفتاح الدولة بدون علامة + أو مسافات (مثال: 201094166671).",
+      testLink: "تجربة رابط واتساب",
+      saveBtn: "حفظ الإعدادات",
+      savedSuccess: "تم حفظ الإعدادات وتحديثها مباشرة.",
+      invalidNumber:
+        "يرجى إدخال رقم واتساب دولي صحيح (من 7 إلى 20 رقماً فقط).",
+      saveError: "تعذر حفظ الإعدادات. يرجى مراجعة قواعد Firestore.",
     },
   },
 };

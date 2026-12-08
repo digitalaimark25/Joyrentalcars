@@ -23,10 +23,11 @@ rules_version = '2';
 //      - `cars` create/update/delete
 //      - `gallery_items` create/update/delete
 //      - `reservations` read/update (protects customer PII)
+//      - `settings` create/update
 // 2. Alternatively, move `/joy-portal` reads/writes to Next.js Route
 //    Handlers using the Firebase Admin SDK, and set Firestore client
-//    rules for `cars`/`gallery_items` writes and `reservations` reads/updates
-//    to `if false;`.
+//    rules for `cars`/`gallery_items`/`settings` writes and `reservations`
+//    reads/updates to `if false;`.
 //
 // ===============================================================
 // Assumed Data Model
@@ -90,6 +91,12 @@ rules_version = '2';
 //   - serviceDurationType: string (optional, in ['transfer', 'full_day'], immutable)
 //   - status: string (required, 'new' on create; in ['new', 'contacted', 'confirmed', 'cancelled'])
 //   - createdAt: timestamp (required, == request.time on create, immutable)
+//
+// Collection: settings
+// Document ID: 'site' (singleton site configuration document)
+// Fields:
+//   - whatsappNumber: string (required, 7..20 digits matching ^[0-9]{7,20}$)
+//   - updatedAt: timestamp (optional)
 //
 // ===============================================================
 
@@ -266,6 +273,16 @@ service cloud.firestore {
              data.createdAt is timestamp;
     }
 
+    function isValidSiteSettings(data) {
+      return hasOnlyAllowedFields(data, ['whatsappNumber', 'updatedAt']) &&
+             hasRequiredFields(data, ['whatsappNumber']) &&
+             data.whatsappNumber is string &&
+             data.whatsappNumber.size() >= 7 &&
+             data.whatsappNumber.size() <= 20 &&
+             data.whatsappNumber.matches('^[0-9]{7,20}$') &&
+             isOptionalTimestamp(data, 'updatedAt');
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -304,6 +321,15 @@ service cloud.firestore {
       allow update: if isValidReservation(request.resource.data) &&
                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
                        request.resource.data.status in ['new', 'contacted', 'confirmed', 'cancelled'];
+      allow delete: if false;
+    }
+
+    // Site settings: strictly limited to the singleton `site` document.
+    // Publicly readable for the WhatsApp contact number; writes strictly schema-validated.
+    // Harden create/update with `isAdmin()` if Firebase Auth is added.
+    match /settings/{docId} {
+      allow read: if docId == 'site';
+      allow create, update: if docId == 'site' && isValidSiteSettings(request.resource.data);
       allow delete: if false;
     }
 

@@ -11,6 +11,7 @@ import { OverviewTab } from "./OverviewTab";
 import { CatalogueTab } from "./CatalogueTab";
 import { VehicleDetailModal } from "./VehicleDetailModal";
 import { ReservationModal } from "./ReservationModal";
+import { FloatingWhatsApp } from "./FloatingWhatsApp";
 
 export function JoyPublicApp() {
   const { t } = useI18n();
@@ -21,6 +22,7 @@ export function JoyPublicApp() {
 
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
   const [reservingCar, setReservingCar] = useState<Car | null>(null);
+  const [overviewLightboxOpen, setOverviewLightboxOpen] = useState(false);
 
   // Subscribe to Firestore `cars` & `gallery_items` when Firebase is configured
   useEffect(() => {
@@ -86,6 +88,7 @@ export function JoyPublicApp() {
           <OverviewTab
             galleryItems={galleryItems}
             onExploreCatalogue={() => handleTabChange("catalogue")}
+            onLightboxChange={(open) => setOverviewLightboxOpen(open)}
           />
         ) : (
           <CatalogueTab cars={cars} onSelectCar={(car) => setSelectedCar(car)} />
@@ -115,6 +118,11 @@ export function JoyPublicApp() {
           </p>
         </div>
       </footer>
+
+      {/* Floating WhatsApp Contact Widget — auto-hides during modals/fullscreen/lightboxes */}
+      <FloatingWhatsApp
+        hidden={Boolean(selectedCar || reservingCar || overviewLightboxOpen)}
+      />
 
       {/* Vehicle Detail View */}
       {selectedCar && (
