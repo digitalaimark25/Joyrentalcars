@@ -451,7 +451,7 @@ export function ExploreEgyptTab({
               sheetTouchStartY.current = null;
               if (dy > 90) setSelectedLandmarkId(null);
             }}
-            className="pointer-events-auto absolute inset-x-0 bottom-0 z-[800] flex max-h-[78dvh] flex-col overflow-hidden rounded-t-3xl border-t border-[#D4AF37]/45 bg-[#141413]/97 shadow-[0_-16px_50px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-fade-up lg:inset-y-5 lg:start-5 lg:end-auto lg:max-h-none lg:w-[410px] lg:rounded-3xl lg:border lg:animate-drawer-in"
+            className="pointer-events-auto absolute inset-x-0 bottom-0 z-[900] flex max-h-[85dvh] flex-col overflow-hidden rounded-t-3xl border-t border-[#D4AF37]/45 bg-[#141413]/97 shadow-[0_-16px_50px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-fade-up lg:inset-y-5 lg:start-5 lg:end-auto lg:max-h-none lg:w-[410px] lg:rounded-3xl lg:border lg:animate-drawer-in"
           >
             {(() => {
               const copy = getLandmarkCopy(selectedLandmark, lang);
@@ -463,156 +463,160 @@ export function ExploreEgyptTab({
               return (
                 <>
                   {/* Mobile Swipe Handle */}
-                  <div className="flex justify-center pt-2.5 pb-1 lg:hidden">
+                  <div className="flex shrink-0 justify-center pt-2.5 pb-1 lg:hidden">
                     <div className="h-1 w-11 rounded-full bg-[#434343]" />
                   </div>
 
-                  {/* High-Res Image Carousel Header */}
-                  <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-[#0B0B0A]">
-                    <img
-                      src={currentPhoto.src}
-                      alt={copy.name}
-                      style={{ objectPosition: currentPhoto.focal || "center" }}
-                      className="h-full w-full object-cover transition-all duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#141413] via-[#141413]/25 to-transparent" />
+                  {/* Pinned Accessible Close Button (Always reachable even when scrolled) */}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLandmarkId(null)}
+                    aria-label="Close"
+                    className="absolute end-3.5 top-3.5 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/75 text-white backdrop-blur-md transition-colors hover:border-[#FFBD00] hover:bg-[#FFBD00] hover:text-[#1D1D1B] active:scale-95 cursor-pointer"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
 
-                    {/* Top Category Badge & Close Button */}
-                    <div className="absolute inset-x-3.5 top-3.5 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/50 bg-[#141413]/85 px-3 py-1 text-[11px] font-bold text-[#FFBD00] backdrop-blur-md">
-                        <CategoryIcon className="h-3.5 w-3.5" />
-                        <span>{ui.filters[selectedLandmark.category]}</span>
-                      </span>
+                  {/* Unified Scrollable Content (Image Carousel + Title + Description + Tips) */}
+                  <div className="flex-1 overflow-y-auto touch-pan-y overscroll-contain">
+                    {/* Sleek Widescreen Image Carousel Banner (scrolls naturally with content) */}
+                    <div className="relative h-44 max-h-[24dvh] w-full overflow-hidden bg-[#0B0B0A] md:h-auto md:max-h-none md:aspect-[16/10]">
+                      <img
+                        src={currentPhoto.src}
+                        alt={copy.name}
+                        style={{ objectPosition: currentPhoto.focal || "center" }}
+                        className="h-full w-full object-cover transition-all duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#141413] via-[#141413]/25 to-transparent" />
 
-                      <button
-                        type="button"
-                        onClick={() => setSelectedLandmarkId(null)}
-                        aria-label="Close"
-                        className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/75 text-white backdrop-blur-md transition-colors hover:border-[#FFBD00] hover:bg-[#FFBD00] hover:text-[#1D1D1B] active:scale-95 cursor-pointer"
-                      >
-                        <X className="h-5 w-5" />
-                      </button>
-                    </div>
+                      {/* Top Category Badge */}
+                      <div className="absolute start-3.5 top-3.5">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/50 bg-[#141413]/85 px-3 py-1 text-[11px] font-bold text-[#FFBD00] backdrop-blur-md">
+                          <CategoryIcon className="h-3.5 w-3.5" />
+                          <span>{ui.filters[selectedLandmark.category]}</span>
+                        </span>
+                      </div>
 
-                    {/* Carousel Prev / Next Arrows */}
-                    {photos.length > 1 && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActivePhotoIdx(
-                              (activePhotoIdx - 1 + photos.length) %
-                                photos.length
-                            )
-                          }
-                          aria-label="Previous image"
-                          className="absolute start-3 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white backdrop-blur-sm hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
-                        >
-                          <ChevronLeft className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActivePhotoIdx(
-                              (activePhotoIdx + 1) % photos.length
-                            )
-                          }
-                          aria-label="Next image"
-                          className="absolute end-3 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white backdrop-blur-sm hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
-                        >
-                          <ChevronRight className="h-4 w-4" />
-                        </button>
-                      </>
-                    )}
-
-                    {/* Bottom Photo Caption + Dots */}
-                    <div className="absolute inset-x-4 bottom-2.5 flex items-end justify-between gap-2">
-                      <p className="truncate text-[11px] font-medium text-white/85">
-                        {lang === "ar"
-                          ? currentPhoto.captionAr
-                          : currentPhoto.captionEn}
-                      </p>
+                      {/* Carousel Prev / Next Arrows */}
                       {photos.length > 1 && (
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          {photos.map((_, idx) => (
-                            <button
-                              key={idx}
-                              type="button"
-                              onClick={() => setActivePhotoIdx(idx)}
-                              aria-label={`Slide ${idx + 1}`}
-                              className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                                idx === activePhotoIdx
-                                  ? "w-5 bg-[#FFBD00]"
-                                  : "w-1.5 bg-white/40 hover:bg-white/75"
-                              }`}
-                            />
-                          ))}
-                        </div>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActivePhotoIdx(
+                                (activePhotoIdx - 1 + photos.length) %
+                                  photos.length
+                              )
+                            }
+                            aria-label="Previous image"
+                            className="absolute start-3 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white backdrop-blur-sm hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActivePhotoIdx(
+                                (activePhotoIdx + 1) % photos.length
+                              )
+                            }
+                            aria-label="Next image"
+                            className="absolute end-3 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white backdrop-blur-sm hover:bg-[#FFBD00] hover:text-[#1D1D1B] cursor-pointer"
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                        </>
                       )}
-                    </div>
-                  </div>
 
-                  {/* Scrollable Landmark Details */}
-                  <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 touch-pan-y overscroll-contain">
-                    <div>
-                      <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#D4AF37]">
-                        <MapPin className="h-3.5 w-3.5" />
-                        <span>{copy.region}</span>
-                      </p>
-                      <h2 className="mt-1 text-xl font-extrabold text-white">
-                        {copy.name}
-                      </h2>
-                      <p className="mt-2 text-xs leading-relaxed text-[#D4D4CF] sm:text-sm">
-                        {copy.description}
-                      </p>
+                      {/* Bottom Photo Caption + Dots */}
+                      <div className="absolute inset-x-4 bottom-2.5 flex items-end justify-between gap-2">
+                        <p className="truncate text-[11px] font-medium text-white/85">
+                          {lang === "ar"
+                            ? currentPhoto.captionAr
+                            : currentPhoto.captionEn}
+                        </p>
+                        {photos.length > 1 && (
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            {photos.map((_, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => setActivePhotoIdx(idx)}
+                                aria-label={`Slide ${idx + 1}`}
+                                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                  idx === activePhotoIdx
+                                    ? "w-5 bg-[#FFBD00]"
+                                    : "w-1.5 bg-white/40 hover:bg-white/75"
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
 
-                    {/* Travel Context Banner (Live GPS or Downtown + Airport) */}
-                    <div className="space-y-1.5 rounded-2xl border border-[#D4AF37]/35 bg-gradient-to-r from-[#FFBD00]/12 via-[#1D1D1B] to-[#1D1D1B] px-3.5 py-3 text-xs">
-                      <p className="flex items-center gap-2 font-bold text-[#FFBD00]">
-                        <Navigation className="h-3.5 w-3.5 shrink-0" />
-                        <span>⏱️ {drive.detailLabel}</span>
-                      </p>
-                      <p className="text-[11px] text-[#B5B5B0]">
-                        ✈️ {ui.fromAirport(selectedLandmark.airportDriveMin)}
-                      </p>
-                    </div>
-
-                    {/* Metadata Highlight Cards */}
-                    <div className="space-y-2.5 text-xs">
-                      <div className="flex items-start gap-2.5 rounded-xl border border-[#434343]/70 bg-[#1D1D1B] p-3">
-                        <Award className="mt-0.5 h-4 w-4 shrink-0 text-[#FFBD00]" />
-                        <div>
-                          <p className="text-[10px] font-bold tracking-wider text-[#D4AF37] uppercase">
-                            {ui.keyHighlightLabel}
-                          </p>
-                          <p className="mt-0.5 font-semibold text-white">
-                            {copy.keyHighlight}
-                          </p>
-                        </div>
+                    {/* Landmark Details */}
+                    <div className="space-y-4 px-5 py-4">
+                      <div>
+                        <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#D4AF37]">
+                          <MapPin className="h-3.5 w-3.5" />
+                          <span>{copy.region}</span>
+                        </p>
+                        <h2 className="mt-1 text-xl font-extrabold text-white">
+                          {copy.name}
+                        </h2>
+                        <p className="mt-2 text-xs leading-relaxed text-[#D4D4CF] sm:text-sm">
+                          {copy.description}
+                        </p>
                       </div>
 
-                      <div className="flex items-start gap-2.5 rounded-xl border border-[#434343]/70 bg-[#1D1D1B] p-3">
-                        <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#FFBD00]" />
-                        <div>
-                          <p className="text-[10px] font-bold tracking-wider text-[#D4AF37] uppercase">
-                            {ui.bestTimeLabel}
-                          </p>
-                          <p className="mt-0.5 font-semibold text-white">
-                            {copy.bestTime}
-                          </p>
-                        </div>
+                      {/* Travel Context Banner (Live GPS or Downtown + Airport) */}
+                      <div className="space-y-1.5 rounded-2xl border border-[#D4AF37]/35 bg-gradient-to-r from-[#FFBD00]/12 via-[#1D1D1B] to-[#1D1D1B] px-3.5 py-3 text-xs">
+                        <p className="flex items-center gap-2 font-bold text-[#FFBD00]">
+                          <Navigation className="h-3.5 w-3.5 shrink-0" />
+                          <span>⏱️ {drive.detailLabel}</span>
+                        </p>
+                        <p className="text-[11px] text-[#B5B5B0]">
+                          ✈️ {ui.fromAirport(selectedLandmark.airportDriveMin)}
+                        </p>
                       </div>
 
-                      <div className="flex items-start gap-2.5 rounded-xl border border-[#434343]/70 bg-[#1D1D1B] p-3">
-                        <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[#FFBD00]" />
-                        <div>
-                          <p className="text-[10px] font-bold tracking-wider text-[#D4AF37] uppercase">
-                            {ui.visitorTipLabel}
-                          </p>
-                          <p className="mt-0.5 leading-relaxed text-[#D4D4CF]">
-                            {copy.visitorTip}
-                          </p>
+                      {/* Metadata Highlight Cards */}
+                      <div className="space-y-2.5 text-xs">
+                        <div className="flex items-start gap-2.5 rounded-xl border border-[#434343]/70 bg-[#1D1D1B] p-3">
+                          <Award className="mt-0.5 h-4 w-4 shrink-0 text-[#FFBD00]" />
+                          <div>
+                            <p className="text-[10px] font-bold tracking-wider text-[#D4AF37] uppercase">
+                              {ui.keyHighlightLabel}
+                            </p>
+                            <p className="mt-0.5 font-semibold text-white">
+                              {copy.keyHighlight}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-2.5 rounded-xl border border-[#434343]/70 bg-[#1D1D1B] p-3">
+                          <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#FFBD00]" />
+                          <div>
+                            <p className="text-[10px] font-bold tracking-wider text-[#D4AF37] uppercase">
+                              {ui.bestTimeLabel}
+                            </p>
+                            <p className="mt-0.5 font-semibold text-white">
+                              {copy.bestTime}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-2.5 rounded-xl border border-[#434343]/70 bg-[#1D1D1B] p-3">
+                          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[#FFBD00]" />
+                          <div>
+                            <p className="text-[10px] font-bold tracking-wider text-[#D4AF37] uppercase">
+                              {ui.visitorTipLabel}
+                            </p>
+                            <p className="mt-0.5 leading-relaxed text-[#D4D4CF]">
+                              {copy.visitorTip}
+                            </p>
+                          </div>
                         </div>
                       </div>
                     </div>
