@@ -44,6 +44,14 @@ html[dir="rtl"] body {
   font-family: var(--font-cairo), var(--font-jakarta), system-ui, sans-serif;
 }
 
+/* Lock outer document scroll on iOS Safari / Android when Explore Egypt map is active */
+html.explore-scroll-lock,
+body.explore-scroll-lock {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  height: 100%;
+}
+
 /* Prevent iOS Safari auto-zoom on focused form controls (<16px) */
 @media (max-width: 767px) {
   input,

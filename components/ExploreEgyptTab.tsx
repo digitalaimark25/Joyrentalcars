@@ -222,9 +222,9 @@ export function ExploreEgyptTab({
   };
 
   return (
-    <section className="relative isolate z-0 h-[calc(100dvh-4rem-4rem-env(safe-area-inset-bottom))] min-h-[480px] w-full overflow-hidden bg-[#0B0B0A] sm:h-[calc(100dvh-5rem-4rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-5rem)] animate-fade-up">
-      {/* FULL-VIEWPORT REAL INTERACTIVE LEAFLET MAP OF EGYPT & GREATER CAIRO */}
-      <div className="relative h-full w-full overflow-hidden touch-none">
+    <section className="fixed inset-0 isolate z-10 h-[100dvh] w-full overflow-hidden bg-[#0B0B0A] md:relative md:inset-auto md:z-0 md:h-[calc(100dvh-5rem)] animate-fade-up">
+      {/* FULL-BLEED REAL INTERACTIVE LEAFLET MAP OF EGYPT & GREATER CAIRO */}
+      <div className="absolute inset-0 h-full w-full overflow-hidden touch-none">
         <ExploreLeafletMap
           landmarks={visibleLandmarks}
           activeFilter={activeFilter}
@@ -247,12 +247,12 @@ export function ExploreEgyptTab({
           }}
         />
 
-        {/* FLOATING TOP HUD: Compact on Mobile (70%+ map open), Full Luxury Card on Desktop */}
+        {/* FLOATING TOP HUD: Below Top Header + Safe Area on Mobile, Full Luxury Card on Desktop */}
         <div
           dir={dir}
-          className="pointer-events-none absolute inset-x-0 top-0 z-[750] flex flex-col gap-2 p-2.5 sm:gap-3 sm:p-5"
+          className="pointer-events-none absolute inset-x-0 top-[calc(64px+env(safe-area-inset-top)+8px)] z-[750] flex flex-col gap-2 px-2.5 sm:top-[calc(80px+env(safe-area-inset-top)+8px)] sm:gap-3 sm:px-5 md:top-0 md:p-5"
         >
-          <div className="flex items-center justify-between gap-2 md:items-start">
+          <div className="flex items-center justify-between gap-2 touch-none md:items-start">
             {/* Compact Mobile Pill / Full Desktop Header Card */}
             <div className="pointer-events-auto min-w-0 rounded-2xl border border-[#D4AF37]/35 bg-[#141413]/88 px-3 py-2 shadow-2xl shadow-black/70 backdrop-blur-md md:max-w-md md:px-4 md:py-2.5">
               <div className="hidden items-center gap-2 md:flex">
@@ -309,8 +309,8 @@ export function ExploreEgyptTab({
             </button>
           </div>
 
-          {/* Single Horizontally Scrollable Landmark Category Filter Row on Mobile */}
-          <div className="pointer-events-auto no-scrollbar -mx-2.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-2.5 pb-0.5 sm:gap-2 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+          {/* Single Horizontally Scrollable Landmark Category Filter Row (touch-pan-x) */}
+          <div className="pointer-events-auto no-scrollbar -mx-2.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-2.5 pb-0.5 touch-pan-x sm:gap-2 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
             {FILTER_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeFilter === item.id;
@@ -354,7 +354,7 @@ export function ExploreEgyptTab({
         </div>
 
         {/* FLOATING MAP CONTROLS + ANIMATED ROTATING COMPASS ROSE (44x44px Touch Targets) */}
-        <div className="pointer-events-auto absolute right-3 bottom-24 z-[750] flex flex-col items-center gap-2 md:right-5 md:bottom-6">
+        <div className="pointer-events-auto absolute right-3 bottom-[calc(68px+env(safe-area-inset-bottom)+84px)] z-[750] flex flex-col items-center gap-2 touch-none md:right-5 md:bottom-6">
           {/* Animated Luxury Compass Rose */}
           <div
             className="hidden h-11 w-11 items-center justify-center rounded-full border border-[#D4AF37]/45 bg-[#141413]/90 text-[#FFBD00] shadow-xl backdrop-blur-md sm:flex"
@@ -398,16 +398,16 @@ export function ExploreEgyptTab({
           </div>
         </div>
 
-        {/* BOTTOM QUICK-BROWSE LANDMARK CAROUSEL (Shown when no drawer is open) */}
+        {/* BOTTOM QUICK-BROWSE LANDMARK CAROUSEL (Cleanly above fixed Bottom Nav, touch-pan-x) */}
         {!selectedLandmark && (
           <div
             dir={dir}
-            className="pointer-events-none absolute inset-x-0 bottom-2.5 z-[750] flex flex-col items-center gap-2 px-2.5 sm:bottom-5 sm:px-5"
+            className="pointer-events-none absolute inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom)+12px)] z-[750] flex flex-col items-center gap-2 px-2.5 md:bottom-5 md:px-5"
           >
             <span className="hidden rounded-full border border-white/10 bg-black/70 px-3.5 py-1 text-[11px] font-medium text-white/80 backdrop-blur-md md:inline-block">
               {ui.dragZoomHint}
             </span>
-            <div className="pointer-events-auto no-scrollbar flex w-full max-w-5xl flex-nowrap gap-2 overflow-x-auto pb-0.5 sm:gap-2.5">
+            <div className="pointer-events-auto no-scrollbar flex w-full max-w-5xl flex-nowrap gap-2 overflow-x-auto pb-0.5 touch-pan-x sm:gap-2.5">
               {visibleLandmarks.map((lm) => {
                 const copy = getLandmarkCopy(lm, lang);
                 const drive = getDriveTimeInfo(lm);
@@ -451,7 +451,7 @@ export function ExploreEgyptTab({
               sheetTouchStartY.current = null;
               if (dy > 90) setSelectedLandmarkId(null);
             }}
-            className="pointer-events-auto absolute inset-x-0 bottom-0 z-[800] flex max-h-[75dvh] flex-col overflow-hidden rounded-t-3xl border-t border-[#D4AF37]/45 bg-[#141413]/97 shadow-[0_-16px_50px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-fade-up lg:inset-y-5 lg:start-5 lg:end-auto lg:max-h-none lg:w-[410px] lg:rounded-3xl lg:border lg:animate-drawer-in"
+            className="pointer-events-auto absolute inset-x-0 bottom-0 z-[800] flex max-h-[78dvh] flex-col overflow-hidden rounded-t-3xl border-t border-[#D4AF37]/45 bg-[#141413]/97 shadow-[0_-16px_50px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-fade-up lg:inset-y-5 lg:start-5 lg:end-auto lg:max-h-none lg:w-[410px] lg:rounded-3xl lg:border lg:animate-drawer-in"
           >
             {(() => {
               const copy = getLandmarkCopy(selectedLandmark, lang);
@@ -553,7 +553,7 @@ export function ExploreEgyptTab({
                   </div>
 
                   {/* Scrollable Landmark Details */}
-                  <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+                  <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 touch-pan-y overscroll-contain">
                     <div>
                       <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#D4AF37]">
                         <MapPin className="h-3.5 w-3.5" />

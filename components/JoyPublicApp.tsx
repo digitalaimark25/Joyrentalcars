@@ -61,6 +61,27 @@ export function JoyPublicApp({ initialTab = "overview" }: JoyPublicAppProps) {
     return () => window.removeEventListener("hashchange", applyHash);
   }, []);
 
+  // Lock outer document scroll on iOS/Android while Explore Egypt full-bleed map is active
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const html = document.documentElement;
+    const body = document.body;
+
+    if (activeTab === "explore") {
+      window.scrollTo({ top: 0, behavior: "auto" });
+      html.classList.add("explore-scroll-lock");
+      body.classList.add("explore-scroll-lock");
+    } else {
+      html.classList.remove("explore-scroll-lock");
+      body.classList.remove("explore-scroll-lock");
+    }
+
+    return () => {
+      html.classList.remove("explore-scroll-lock");
+      body.classList.remove("explore-scroll-lock");
+    };
+  }, [activeTab]);
+
   // Subscribe to Firestore `cars` & `gallery_items` when Firebase is configured
   useEffect(() => {
     if (!isFirebaseConfigured || !db) return;

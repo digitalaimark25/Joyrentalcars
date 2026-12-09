@@ -116,7 +116,7 @@ export default function ExploreLeafletMap({
     routeLayerRef.current = routeGroup;
     markersLayerRef.current = markersGroup;
 
-    // Ensure tiles fill the entire dynamic viewport on mount, resize, and mobile rotation
+    // Ensure tiles fill the entire dynamic viewport on mount, resize, Safari URL bar changes, and rotation
     const refreshSize = () => {
       map.invalidateSize({ animate: false });
     };
@@ -124,6 +124,12 @@ export default function ExploreLeafletMap({
     const timerId = window.setTimeout(refreshSize, 260);
     window.addEventListener("resize", refreshSize);
     window.addEventListener("orientationchange", refreshSize);
+
+    const vv = window.visualViewport;
+    if (vv) {
+      vv.addEventListener("resize", refreshSize);
+      vv.addEventListener("scroll", refreshSize);
+    }
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
@@ -155,6 +161,10 @@ export default function ExploreLeafletMap({
       window.clearTimeout(timerId);
       window.removeEventListener("resize", refreshSize);
       window.removeEventListener("orientationchange", refreshSize);
+      if (vv) {
+        vv.removeEventListener("resize", refreshSize);
+        vv.removeEventListener("scroll", refreshSize);
+      }
       resizeObserver?.disconnect();
       onReadyRef.current?.(null);
       map.remove();
