@@ -398,11 +398,11 @@ export function ExploreEgyptTab({
           </div>
         </div>
 
-        {/* BOTTOM QUICK-BROWSE LANDMARK CAROUSEL (Cleanly above fixed Bottom Nav, touch-pan-x) */}
+        {/* BOTTOM QUICK-BROWSE LANDMARK CAROUSEL (Cleanly 12px above fixed Bottom Nav, touch-pan-x) */}
         {!selectedLandmark && (
           <div
             dir={dir}
-            className="pointer-events-none absolute inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom)+12px)] z-[750] flex flex-col items-center gap-2 px-2.5 md:bottom-5 md:px-5"
+            className="pointer-events-none absolute inset-x-0 bottom-[calc(58px+max(12px,env(safe-area-inset-bottom))+12px)] z-[750] flex flex-col items-center gap-2 px-2.5 md:bottom-5 md:px-5"
           >
             <span className="hidden rounded-full border border-white/10 bg-black/70 px-3.5 py-1 text-[11px] font-medium text-white/80 backdrop-blur-md md:inline-block">
               {ui.dragZoomHint}

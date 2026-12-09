@@ -215,9 +215,9 @@ export function Header({ activeTab, onTabChange }: HeaderProps) {
       {/* Native-Style Fixed Mobile Bottom Navigation Bar (< 768px only) */}
       <nav
         aria-label="Mobile Navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#D4AF37]/30 bg-[#141413]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_rgba(0,0,0,0.75)] backdrop-blur-xl md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 mb-0 border-t border-[#D4AF37]/30 bg-[#141413]/95 pt-2.5 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(0,0,0,0.75)] backdrop-blur-md md:hidden"
       >
-        <div className="grid h-16 grid-cols-3">
+        <div className="grid grid-cols-3">
           {mobileNavItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
